@@ -1,4 +1,4 @@
-container_id,commodity,alternate_market,event_count,avg_temperature_risk_pct,net_reroute_uplift,recommendation
-CONT_001,Mango,Pune,334,2.6,20000.0,Review alternate market
-CONT_002,Grapes,Delhi,333,62.03,14000.0,Reroute candidate
-CONT_003,Avocado,Bengaluru,333,42.72,18000.0,Review alternate market
+container_id,commodity,alternate_market,event_count,avg_temperature_c,avg_humidity_pct,avg_temperature_risk_pct,net_reroute_uplift,recommendation
+CONT_001,Mango,Pune,334,8.08,68.28,2.6,20000.0,Review alternate market
+CONT_002,Grapes,Delhi,333,8.17,67.81,62.03,14000.0,Reroute candidate
+CONT_003,Avocado,Bengaluru,333,8.67,67.64,42.72,18000.0,Review alternate market

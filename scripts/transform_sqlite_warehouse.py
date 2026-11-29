@@ -129,6 +129,8 @@ with sqlite3.connect(DATABASE_FILE) as connection:
             commodity,
             alternate_market,
             event_count,
+            avg_temperature_c,
+            avg_humidity_pct,
             avg_temperature_risk_pct,
             net_reroute_uplift,
             recommendation

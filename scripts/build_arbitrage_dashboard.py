@@ -1,5 +1,6 @@
 import csv
 import html
+import os
 from pathlib import Path
 
 
@@ -20,14 +21,33 @@ if not recommendations:
 total_uplift = sum(
     float(row["net_reroute_uplift"]) for row in recommendations
 )
+RISK_THRESHOLD_PCT = float(
+    os.environ.get("ATMOSYNC_RISK_THRESHOLD_PCT", "50")
+)
 high_risk_count = sum(
-    float(row["avg_temperature_risk_pct"]) >= 50
+    float(row["avg_temperature_risk_pct"]) >= RISK_THRESHOLD_PCT
     for row in recommendations
 )
 max_uplift = max(
     float(row["net_reroute_uplift"]) for row in recommendations
 )
+total_events = sum(int(row["event_count"]) for row in recommendations)
 
+avg_temperature = (
+    sum(
+        float(row["avg_temperature_c"]) * int(row["event_count"])
+        for row in recommendations
+    ) / total_events
+    if total_events else 0
+)
+
+avg_humidity = (
+    sum(
+        float(row["avg_humidity_pct"]) * int(row["event_count"])
+        for row in recommendations
+    ) / total_events
+    if total_events else 0
+)
 table_rows = []
 
 for row in recommendations:
@@ -80,6 +100,9 @@ th {{ color:#54d6b1; }}
   <div class="card"><span>Containers</span><strong>{len(recommendations)}</strong></div>
   <div class="card"><span>High demo-risk containers</span><strong>{high_risk_count}</strong></div>
   <div class="card"><span>Total estimated uplift</span><strong>₹{total_uplift:,.0f}</strong></div>
+  <div class="card"><span>Sensor events</span><strong>{total_events:,}</strong></div>
+  <div class="card"><span>Weighted avg temperature</span><strong>{avg_temperature:.2f} °C</strong></div>
+  <div class="card"><span>Weighted avg humidity</span><strong>{avg_humidity:.2f}%</strong></div>
 </div>
 <table>
 <thead><tr>
@@ -94,5 +117,8 @@ th {{ color:#54d6b1; }}
 """
 
 OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+RISK_THRESHOLD_PCT = float(
+    os.environ.get("ATMOSYNC_RISK_THRESHOLD_PCT", "50")
+)
 OUTPUT_FILE.write_text(page, encoding="utf-8")
 print(f"Dashboard saved: {OUTPUT_FILE}")
