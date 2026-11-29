@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AtmoSync | Week 1–2 Review Dashboard</title>
+    <title>AtmoSync | Week 3 Day 1 Analytics Dashboard</title>
     <style>
       :root {
         --ink: #eaf0ff;
@@ -85,7 +85,7 @@
       .stable { color: #bcfff1; background: rgba(86, 224, 222, .12); }
       .risk { color: #ffe0e7; background: rgba(255, 113, 140, .16); }
       .cold { color: #d7e1ff; background: rgba(129, 167, 255, .16); }
-      .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 18px; }
+      .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0 18px; }
       .pipeline-step { position: relative; padding: 13px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .3); }
       .pipeline-step:not(:last-child)::after { content: "→"; position: absolute; right: -9px; top: 14px; color: var(--cyan); z-index: 1; }
       .pipeline-step b { display: block; font-size: 12px; }
@@ -116,48 +116,54 @@
       <section class="hero">
         <div>
           <p class="eyebrow">Infotact Solutions · Data Analytics</p>
-          <h1>Container health at a glance.</h1>
-          <p class="subhead">Week 1–2 review dashboard for simulated cold-chain telemetry. It turns temperature, humidity, and vibration events into a clear operational view before the Week 3 arbitrage model is introduced.</p>
+          <h1>Turn climate risk into a market decision.</h1>
+          <p class="subhead">Week 3, Day 1 extends the cold-chain view with an explainable spoilage-pressure model and quality-adjusted market comparison for each simulated shipment.</p>
         </div>
         <button class="refresh" type="button" onclick="loadDashboard()">↻ Refresh demo</button>
       </section>
-      <div class="notice"><strong>Review scope:</strong><span>Local simulated data is displayed for presentation. Kafka, Snowflake, dbt, and Superset integration artifacts are included in this project but are not represented here as live cloud connections.</span></div>
+      <div class="notice"><strong>Day 1 scope:</strong><span>This local demo uses simulated telemetry and transparent prototype assumptions. It estimates spoilage pressure, compares market options, and produces a recommendation; it is not a live trading or food-safety system.</span></div>
       <div id="error"></div>
       <section class="metrics" aria-label="Dashboard metrics">
-        <article class="metric ok"><span>Telemetry readings</span><strong id="metric-readings">—</strong><small>Validated JSON events in this demo window</small></article>
-        <article class="metric"><span>Active containers</span><strong id="metric-containers">—</strong><small>Across three mock commodity routes</small></article>
-        <article class="metric alert"><span>At-risk readings</span><strong id="metric-risk-events">—</strong><small>Temperature above 7°C baseline threshold</small></article>
-        <article class="metric alert"><span>At-risk containers</span><strong id="metric-risk-containers">—</strong><small>Requires Week 3 spoilage decision logic</small></article>
+        <article class="metric ok"><span>Telemetry readings</span><strong id="metric-readings">—</strong><small>Validated 15-minute sensor events</small></article>
+        <article class="metric alert"><span>At-risk readings</span><strong id="metric-risk-events">—</strong><small>Temperature above the commodity threshold</small></article>
+        <article class="metric alert"><span>Reroute recommendations</span><strong id="metric-reroutes">—</strong><small>Best market is a secondary destination</small></article>
+        <article class="metric ok"><span>Value protected</span><strong id="metric-value">—</strong><small>Estimated INR/kg improvement for reroutes</small></article>
       </section>
       <section class="grid">
         <article class="panel">
-          <div class="panel-title"><h2>Container temperature trend</h2><span class="status stable">Week 2 baseline chart</span></div>
-          <p class="caption">Temperature in °C. The dotted line is the 7°C monitoring threshold. Container A’s controlled drift tests the detection path.</p>
+          <div class="panel-title"><h2>Container temperature trend</h2><span class="status stable">Decision-model input</span></div>
+          <p class="caption">Temperature in °C. The dotted line is the avocado 7°C threshold. Container A’s controlled drift increases the modelled temperature exposure.</p>
           <div class="legend"><span><i style="background:#56e0de"></i>CONT-A-AVO-001</span><span><i style="background:#81a7ff"></i>CONT-B-AVO-002</span><span><i style="background:#ffc969"></i>CONT-C-MNG-003</span><span><i style="background:#ff718c"></i>7°C threshold</span></div>
           <div class="chart-wrap"><svg id="temperature-chart" viewBox="0 0 820 270" role="img" aria-label="Temperature over time by container"></svg></div>
         </article>
         <article class="panel">
-          <div class="panel-title"><h2>Latest monitoring alerts</h2><span class="status risk">Attention</span></div>
-          <p class="caption">Week 2 identifies out-of-range temperature. It does not yet make an automated reroute decision.</p>
-          <div id="alerts" class="alert-list"></div>
+          <div class="panel-title"><h2>Recommended market action</h2><span class="status risk">Week 3 Day 1</span></div>
+          <p class="caption">Each option compares projected quality at arrival, local price, travel time, and handling cost.</p>
+          <div id="recommendation-cards" class="alert-list"></div>
         </article>
       </section>
+      <section class="panel" style="margin-bottom:18px">
+        <div class="panel-title"><h2>Spoilage arbitrage decision engine</h2><span class="status stable">Explainable prototype</span></div>
+        <p class="caption">Current quality is reduced by observation time and above-threshold temperature/humidity exposure. Market value is then adjusted for remaining quality, travel time, price, and handling cost.</p>
+        <div class="table-wrap"><table><thead><tr><th>Container</th><th>Quality now</th><th>Remaining shelf life</th><th>Temperature exposure</th><th>Primary market value</th><th>Best market</th><th>Best value</th><th>Margin</th><th>Action</th></tr></thead><tbody id="recommendation-table"></tbody></table></div>
+      </section>
       <section class="panel">
-        <div class="panel-title"><h2>Week 1–2 data flow</h2><span id="refreshed-at" class="caption"></span></div>
+        <div class="panel-title"><h2>Week 1–3 Day 1 data flow</h2><span id="refreshed-at" class="caption"></span></div>
         <div class="pipeline" aria-label="AtmoSync pipeline architecture">
           <div class="pipeline-step"><b>1 · IoT simulator</b><span>Generates sensor JSON</span></div>
           <div class="pipeline-step"><b>2 · Kafka</b><span>Streaming topic adapter</span></div>
           <div class="pipeline-step"><b>3 · Snowflake + dbt</b><span>Raw and cleaned models</span></div>
-          <div class="pipeline-step"><b>4 · BI dashboard</b><span>Route-health monitoring</span></div>
+          <div class="pipeline-step"><b>4 · Spoilage model</b><span>Exposure → quality estimate</span></div>
+          <div class="pipeline-step"><b>5 · Market comparison</b><span>Continue or reroute</span></div>
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Container</th><th>Route</th><th>Commodity</th><th>Destination</th><th>Temperature</th><th>Humidity</th><th>Last seen</th><th>Status</th></tr></thead><tbody id="container-table"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Container</th><th>Route</th><th>Commodity</th><th>Destination</th><th>Temperature</th><th>Humidity</th><th>Last seen</th><th>Sensor status</th><th>Decision</th></tr></thead><tbody id="container-table"></tbody></table></div>
       </section>
       <section class="panel" style="margin-top:18px">
         <div class="panel-title"><h2>Recent raw telemetry events</h2><span class="status cold">Snowflake raw-table shape</span></div>
         <p class="caption">The columns mirror the raw event fields that the Week 1 Snowflake loader persists before dbt transforms them.</p>
         <div class="table-wrap"><table><thead><tr><th>Event ID</th><th>Timestamp</th><th>Container</th><th>Route</th><th>Temperature</th><th>Humidity</th><th>Vibration</th><th>Status</th></tr></thead><tbody id="raw-table"></tbody></table></div>
       </section>
-      <p class="footer">AtmoSync · Week 1–2 implementation · Local presentation mode</p>
+      <p class="footer">AtmoSync · Week 3 Day 1 implementation · Local presentation mode</p>
     </main>
     <script>
       const colors = ["#56e0de", "#81a7ff", "#ffc969"];
@@ -165,6 +171,7 @@
       const displayTime = (value) => new Intl.DateTimeFormat(undefined, {hour:"2-digit", minute:"2-digit", second:"2-digit", day:"2-digit", month:"short"}).format(new Date(value));
       const statusClass = (status) => status === "At risk" ? "risk" : status === "Cold alert" ? "cold" : "stable";
       const statusPill = (status) => `<span class="status ${statusClass(status)}">${escapeHtml(status)}</span>`;
+      const decisionPill = (decision) => `<span class="status ${decision === "REROUTE" ? "risk" : "stable"}">${escapeHtml(decision)}</span>`;
 
       function drawChart(readingsByContainer) {
         const svg = document.getElementById("temperature-chart");
@@ -194,13 +201,14 @@
 
       function populateDashboard(data) {
         document.getElementById("metric-readings").textContent = data.total_readings;
-        document.getElementById("metric-containers").textContent = data.container_count;
         document.getElementById("metric-risk-events").textContent = data.at_risk_events;
-        document.getElementById("metric-risk-containers").textContent = data.at_risk_containers;
+        document.getElementById("metric-reroutes").textContent = data.reroute_recommendations;
+        document.getElementById("metric-value").textContent = `₹${data.value_protected_inr_per_kg.toFixed(2)}`;
         document.getElementById("refreshed-at").textContent = `Updated ${displayTime(data.generated_at)}`;
         drawChart(data.readings_by_container);
-        document.getElementById("alerts").innerHTML = data.recent_alerts.length ? data.recent_alerts.map((alert) => `<div class="alert"><strong>${escapeHtml(alert.container_id)} · ${alert.temperature_c.toFixed(1)}°C</strong><p>${escapeHtml(alert.route_id)} → threshold exceeded at ${displayTime(alert.event_ts)}. Humidity: ${alert.humidity_pct.toFixed(1)}%.</p></div>`).join("") : "<p class='caption'>No active temperature alerts in this window.</p>";
-        document.getElementById("container-table").innerHTML = data.containers.map((row) => `<tr><td><b>${escapeHtml(row.container_id)}</b></td><td class="muted">${escapeHtml(row.route_id)}</td><td>${escapeHtml(row.commodity)}</td><td>${escapeHtml(row.destination_market)}</td><td>${row.temperature_c.toFixed(1)}°C</td><td>${row.humidity_pct.toFixed(1)}%</td><td class="muted">${displayTime(row.last_seen)}</td><td>${statusPill(row.status)}</td></tr>`).join("");
+        document.getElementById("recommendation-cards").innerHTML = data.recommendations.map((row) => `<div class="alert"><strong>${escapeHtml(row.container_id)} · ${decisionPill(row.recommendation)}</strong><p><b>${escapeHtml(row.recommended_market)}</b> is the recommended market. Margin: ₹${row.arbitrage_margin_inr_per_kg.toFixed(2)}/kg. ${escapeHtml(row.reason)}</p></div>`).join("");
+        document.getElementById("recommendation-table").innerHTML = data.recommendations.map((row) => `<tr><td><b>${escapeHtml(row.container_id)}</b></td><td>${row.quality_now_pct.toFixed(1)}%</td><td>${row.remaining_shelf_life_hours.toFixed(1)}h</td><td>${row.temperature_degree_hours.toFixed(2)} degree-hours</td><td>₹${row.primary_value_inr_per_kg.toFixed(2)}/kg</td><td>${escapeHtml(row.recommended_market)}</td><td>₹${row.recommended_value_inr_per_kg.toFixed(2)}/kg</td><td>${row.arbitrage_margin_inr_per_kg >= 0 ? "+" : ""}₹${row.arbitrage_margin_inr_per_kg.toFixed(2)}</td><td>${decisionPill(row.recommendation)}</td></tr>`).join("");
+        document.getElementById("container-table").innerHTML = data.containers.map((row) => `<tr><td><b>${escapeHtml(row.container_id)}</b></td><td class="muted">${escapeHtml(row.route_id)}</td><td>${escapeHtml(row.commodity)}</td><td>${escapeHtml(row.destination_market)}</td><td>${row.temperature_c.toFixed(1)}°C</td><td>${row.humidity_pct.toFixed(1)}%</td><td class="muted">${displayTime(row.last_seen)}</td><td>${statusPill(row.status)}</td><td>${decisionPill(row.recommendation)} ${escapeHtml(row.recommended_market)}</td></tr>`).join("");
         document.getElementById("raw-table").innerHTML = data.raw_rows.map((row) => `<tr><td class="muted">${escapeHtml(row.event_id)}</td><td>${displayTime(row.event_ts)}</td><td><b>${escapeHtml(row.container_id)}</b></td><td class="muted">${escapeHtml(row.route_id)}</td><td>${row.temperature_c.toFixed(1)}°C</td><td>${row.humidity_pct.toFixed(1)}%</td><td>${row.vibration_g.toFixed(3)}g</td><td>${statusPill(row.status)}</td></tr>`).join("");
       }
 

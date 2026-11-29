@@ -28,6 +28,14 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn("left join prices", enriched)
         self.assertIn("temperature_status", enriched)
 
+    def test_week_three_models_include_exposure_and_market_decision_logic(self) -> None:
+        exposure = (ROOT / "dbt_atmosync/models/intermediate/int_spoilage_exposure.sql").read_text()
+        arbitrage = (ROOT / "dbt_atmosync/models/marts/fct_spoilage_arbitrage.sql").read_text()
+        self.assertIn("temperature_degree_hours", exposure)
+        self.assertIn("quality_now_pct", exposure)
+        self.assertIn("ref('market_options')", arbitrage)
+        self.assertIn("'REROUTE'", arbitrage)
+
     def test_dry_run_publishes_json_without_kafka_dependency(self) -> None:
         output = io.StringIO()
         event = {"event_id": "test-1", "container_id": "CONT-1"}
@@ -44,6 +52,8 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(len(snapshot["raw_rows"]), 12)
         self.assertGreater(snapshot["at_risk_events"], 0)
         self.assertTrue(any(row["container_id"] == "CONT-A-AVO-001" for row in containers))
+        self.assertEqual(snapshot["reroute_recommendations"], 1)
+        self.assertEqual(snapshot["recommendations"][0]["recommendation"], "REROUTE")
 
 
 if __name__ == "__main__":

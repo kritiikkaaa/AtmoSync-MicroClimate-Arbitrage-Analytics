@@ -29,3 +29,20 @@ seeds:
         market: varchar(80)
         market_price_inr_per_kg: number(10,2)
         currency: varchar(3)
+    commodity_quality_rules:
+      +column_types:
+        commodity: varchar(40)
+        shelf_life_hours: number(10,2)
+        cold_chain_max_c: number(8,2)
+        humidity_max_pct: number(8,2)
+        temperature_degree_hour_penalty: number(10,4)
+        humidity_percent_hour_penalty: number(10,4)
+    market_options:
+      +column_types:
+        container_id: varchar(80)
+        market: varchar(80)
+        option_type: varchar(20)
+        travel_hours: number(10,2)
+        distance_km: number(10,2)
+        market_price_inr_per_kg: number(10,2)
+        handling_cost_inr_per_kg: number(10,2)

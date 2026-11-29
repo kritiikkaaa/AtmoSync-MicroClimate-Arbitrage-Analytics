@@ -1,8 +1,8 @@
 # AtmoSync — Micro-Climate Arbitrage Analytics
 
-AtmoSync is a Week 1–2 implementation of a streaming data-analytics project for a commodities trader. It tracks container-level temperature, humidity, and vibration so that perishable cargo can be monitored before a local climate change becomes a costly spoilage event.
+AtmoSync is a Week 1–2 implementation plus the Week 3, Day 1 analytics foundation for a commodities trader. It tracks container-level temperature, humidity, and vibration so that perishable cargo can be monitored before a local climate change becomes a costly spoilage event.
 
-This repository deliberately stops at the **mid-project review** boundary. It implements ingestion, raw storage design, cleaning/joining models, and baseline dashboard specifications. The Week 3 spoilage-arbitrage calculation and Week 4 alerting/orchestration are documented as future work, not represented as completed features.
+It implements ingestion, raw storage design, cleaning/joining models, baseline dashboard specifications, and an explainable Day 1 spoilage-arbitrage prototype. The rest of Week 3 validation/dashboard work and Week 4 alerting/orchestration remain future scope.
 
 ## What is included
 
@@ -12,6 +12,7 @@ This repository deliberately stops at the **mid-project review** boundary. It im
 | Kafka topic and streaming producer | `src/atmosync/streaming/kafka_producer.py`, `docker-compose.yml` |
 | Snowflake raw storage | `sql/snowflake/00_bootstrap.sql`, `snowflake_loader.py` |
 | dbt staging / price join | `dbt_atmosync/models/` and `data/mock/commodity_prices.csv` |
+| Week 3 Day 1 spoilage-arbitrage model | `src/atmosync/analytics/`, `dbt_atmosync/models/intermediate/int_spoilage_exposure.sql`, and `dbt_atmosync/models/marts/fct_spoilage_arbitrage.sql` |
 | Superset foundations and baseline visuals | `superset/` and `docs/SUPERSET_SETUP.md` |
 | Mid-review evidence plan | `docs/MID_PROJECT_REVIEW.md` |
 | Week 1 and Week 2 submissions | `docs/WEEK_1_WRITE_UP.md`, `docs/WEEK_2_WRITE_UP.md` |
@@ -26,7 +27,10 @@ flowchart LR
   L --> R[(Snowflake RAW<br/>VARIANT payloads)]
   R --> D[dbt staging + price join]
   C[(Mock commodity prices)] --> D
-  D --> A[(ANALYTICS views)]
+  D --> E[Spoilage exposure model]
+  O[(Market options)] --> M[Market-value comparison]
+  E --> M
+  M --> A[(ANALYTICS views)]
   R --> U[Superset raw-data table]
   A --> U
 ```
@@ -36,21 +40,20 @@ flowchart LR
 The simulator and unit tests use only the Python standard library.
 
 ```bash
-export PYTHONPATH=src
 make test
-python3 -m atmosync.simulation.sensor_simulator --count 5 --interval-seconds 0
-python3 -m atmosync.streaming.kafka_producer --dry-run --count 5 --interval-seconds 0
+make simulate
+make dry-run
 ```
 
 ## Open the local review dashboard
 
-For a browser-ready Week 1–2 demo that needs no Docker or Snowflake account:
+For a browser-ready Week 3 Day 1 demo that needs no Docker or Snowflake account:
 
 ```bash
 make dashboard
 ```
 
-Open [http://localhost:8000](http://localhost:8000). The dashboard visualizes the same deterministic simulator data used by the project: temperature trend, Container A’s controlled drift, route health, alerts, and raw-event fields. It clearly labels itself as a **local simulated demo**; the separate Superset instructions remain the connected-environment deliverable. See [docs/LOCAL_DASHBOARD.md](docs/LOCAL_DASHBOARD.md).
+Open [http://localhost:8000](http://localhost:8000). The dashboard visualizes simulator data, Container A’s controlled drift, spoilage exposure, quality-adjusted market values, and an explainable reroute recommendation. It clearly labels itself as a **local simulated demo**; the separate Superset instructions remain the connected-environment deliverable. See [docs/LOCAL_DASHBOARD.md](docs/LOCAL_DASHBOARD.md) and [docs/WEEK_3_DAY_1.md](docs/WEEK_3_DAY_1.md).
 
 ## Run the local development services
 

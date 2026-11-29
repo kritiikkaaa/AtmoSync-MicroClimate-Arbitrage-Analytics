@@ -1,0 +1,4 @@
+commodity,shelf_life_hours,cold_chain_max_c,humidity_max_pct,temperature_degree_hour_penalty,humidity_percent_hour_penalty
+avocado,120,7,85,2.00,0.08
+mango,168,13,85,1.20,0.05
+

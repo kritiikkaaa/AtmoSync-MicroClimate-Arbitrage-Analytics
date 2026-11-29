@@ -71,6 +71,8 @@ CONTAINER_PROFILES: tuple[ContainerProfile, ...] = (
     ),
 )
 
+EVENT_INTERVAL_MINUTES = 15
+
 
 class TelemetrySimulator:
     """Produce deterministic events and inject a recoverable cold-chain drift.
@@ -89,7 +91,9 @@ class TelemetrySimulator:
 
     def next_event(self) -> dict[str, object]:
         profile = CONTAINER_PROFILES[self._sequence % len(CONTAINER_PROFILES)]
-        event_time = self._start_time + timedelta(seconds=self._sequence * 15)
+        # A 15-minute operational sensor cadence makes the exposure calculation
+        # meaningful while retaining a compact local demo dataset.
+        event_time = self._start_time + timedelta(minutes=self._sequence * EVENT_INTERVAL_MINUTES)
         cycle_position = self._sequence % 45
         temperature_drift = (
             3.8 if profile.container_id == "CONT-A-AVO-001" and cycle_position >= 30 else 0.0

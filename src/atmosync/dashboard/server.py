@@ -1,9 +1,9 @@
-"""Serve the self-contained AtmoSync mid-review dashboard on localhost.
+"""Serve the self-contained AtmoSync Week 3 local dashboard on localhost.
 
 This browser view uses the project's deterministic simulator so it is useful in
 a classroom/demo setting without Kafka, Snowflake, or Superset credentials. It
 does not replace the documented Superset integration; it is an honest local
-presentation layer for the implemented Week 1–2 data contract.
+presentation layer for the implemented Week 1–3 Day 1 data contract.
 """
 
 from __future__ import annotations
@@ -17,7 +17,12 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from atmosync.simulation.sensor_simulator import CONTAINER_PROFILES, TelemetrySimulator
+from atmosync.analytics.spoilage_arbitrage import build_arbitrage_recommendation
+from atmosync.simulation.sensor_simulator import (
+    CONTAINER_PROFILES,
+    EVENT_INTERVAL_MINUTES,
+    TelemetrySimulator,
+)
 
 WEB_DIRECTORY = Path(__file__).with_name("web")
 DEFAULT_EVENT_COUNT = 135
@@ -32,12 +37,14 @@ def _temperature_status(temperature_c: float) -> str:
 
 
 def create_dashboard_snapshot(event_count: int = DEFAULT_EVENT_COUNT) -> dict[str, object]:
-    """Create browser-ready Week 1–2 telemetry, health, and raw-event data."""
+    """Create browser-ready telemetry, health, and Day 1 decision data."""
 
     if event_count < len(CONTAINER_PROFILES):
         raise ValueError("event_count must include at least one reading per container")
 
-    start_time = datetime.now(timezone.utc) - timedelta(seconds=(event_count - 1) * 15)
+    start_time = datetime.now(timezone.utc) - timedelta(
+        minutes=(event_count - 1) * EVENT_INTERVAL_MINUTES
+    )
     events = list(TelemetrySimulator(seed=42, start_time=start_time).events(event_count))
     readings_by_container: dict[str, list[dict[str, object]]] = defaultdict(list)
     latest_by_container: dict[str, dict[str, object]] = {}
@@ -74,10 +81,17 @@ def create_dashboard_snapshot(event_count: int = DEFAULT_EVENT_COUNT) -> dict[st
         )
 
     containers = []
+    recommendations = []
     for profile in CONTAINER_PROFILES:
         latest = latest_by_container[profile.container_id]
         telemetry = latest["telemetry"]
         assert isinstance(telemetry, dict)
+        recommendation = build_arbitrage_recommendation(
+            profile.container_id,
+            profile.commodity,
+            readings_by_container[profile.container_id],
+        )
+        recommendations.append(recommendation)
         containers.append(
             {
                 "container_id": profile.container_id,
@@ -90,18 +104,32 @@ def create_dashboard_snapshot(event_count: int = DEFAULT_EVENT_COUNT) -> dict[st
                 "vibration_g": latest["vibration_g"],
                 "status": latest["status"],
                 "last_seen": latest["event_ts"],
+                "recommendation": recommendation["recommendation"],
+                "recommended_market": recommendation["recommended_market"],
             }
         )
 
     at_risk_events = [row for row in raw_rows if row["status"] == "At risk"]
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "mode": "Local review demo — simulated Week 1–2 telemetry",
+        "mode": "Local review demo — simulated telemetry and Week 3 Day 1 decision model",
         "total_readings": len(events),
         "container_count": len(CONTAINER_PROFILES),
         "at_risk_events": len(at_risk_events),
         "at_risk_containers": sum(1 for row in containers if row["status"] == "At risk"),
+        "reroute_recommendations": sum(
+            1 for recommendation in recommendations if recommendation["recommendation"] == "REROUTE"
+        ),
+        "value_protected_inr_per_kg": round(
+            sum(
+                max(0.0, float(recommendation["arbitrage_margin_inr_per_kg"]))
+                for recommendation in recommendations
+                if recommendation["recommendation"] == "REROUTE"
+            ),
+            2,
+        ),
         "containers": containers,
+        "recommendations": recommendations,
         "readings_by_container": dict(readings_by_container),
         "recent_alerts": list(reversed(at_risk_events[-6:])),
         "raw_rows": list(reversed(raw_rows[-12:])),
@@ -133,7 +161,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 1–2 local review dashboard.")
+    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 local review dashboard.")
     parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=8000, help="Local port to use (default: 8000).")
     return parser
