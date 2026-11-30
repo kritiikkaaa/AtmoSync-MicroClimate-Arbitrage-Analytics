@@ -182,6 +182,14 @@ def build_arbitrage_recommendation(
     best = max(evaluated_options, key=lambda option: float(option["recoverable_value_inr_per_kg"]))
     arbitrage_margin = float(best["recoverable_value_inr_per_kg"]) - float(primary["recoverable_value_inr_per_kg"])
     should_reroute = best["option_type"] == "secondary" and arbitrage_margin >= reroute_minimum_gain_inr_per_kg
+    spoilage_risk_score = max(0.0, min(100.0, 100.0 - float(spoilage["quality_now_pct"])))
+    priority_status = (
+        "URGENT"
+        if should_reroute
+        else "MONITOR"
+        if spoilage_risk_score >= 35.0
+        else "STABLE"
+    )
 
     return {
         "container_id": container_id,
@@ -193,6 +201,8 @@ def build_arbitrage_recommendation(
         "recommended_value_inr_per_kg": best["recoverable_value_inr_per_kg"],
         "arbitrage_margin_inr_per_kg": round(arbitrage_margin, 2),
         "recommendation": "REROUTE" if should_reroute else "CONTINUE",
+        "spoilage_risk_score": round(spoilage_risk_score, 2),
+        "priority_status": priority_status,
         "reason": (
             "Secondary market protects more estimated value after quality and handling costs."
             if should_reroute

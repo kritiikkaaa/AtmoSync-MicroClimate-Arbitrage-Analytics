@@ -60,6 +60,7 @@ class SpoilageArbitrageTests(unittest.TestCase):
         self.assertEqual(result["recommended_market"], "Pune")
         self.assertGreater(result["arbitrage_margin_inr_per_kg"], 3.0)
         self.assertGreater(result["temperature_degree_hours"], 0.0)
+        self.assertEqual(result["priority_status"], "URGENT")
 
     def test_stable_container_b_remains_on_primary_route(self) -> None:
         start = datetime(2026, 11, 29, 9, tzinfo=timezone.utc)
@@ -76,6 +77,7 @@ class SpoilageArbitrageTests(unittest.TestCase):
         self.assertEqual(result["recommendation"], "CONTINUE")
         self.assertEqual(result["recommended_market"], "Hyderabad")
         self.assertEqual(result["temperature_degree_hours"], 0.0)
+        self.assertEqual(result["priority_status"], "STABLE")
 
 
 if __name__ == "__main__":

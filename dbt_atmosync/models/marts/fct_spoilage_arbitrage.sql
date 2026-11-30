@@ -85,12 +85,20 @@ select
         ranked.recoverable_value_inr_per_kg - primary_options.primary_value_inr_per_kg,
         2
     ) as arbitrage_margin_inr_per_kg,
+    round(100 - ranked.quality_now_pct, 2) as spoilage_risk_score,
     case
         when ranked.option_type = 'secondary'
             and ranked.recoverable_value_inr_per_kg - primary_options.primary_value_inr_per_kg >= 3
             then 'REROUTE'
         else 'CONTINUE'
     end as recommendation,
+    case
+        when ranked.option_type = 'secondary'
+            and ranked.recoverable_value_inr_per_kg - primary_options.primary_value_inr_per_kg >= 3
+            then 'URGENT'
+        when 100 - ranked.quality_now_pct >= 35 then 'MONITOR'
+        else 'STABLE'
+    end as priority_status,
     case
         when ranked.option_type = 'secondary'
             and ranked.recoverable_value_inr_per_kg - primary_options.primary_value_inr_per_kg >= 3

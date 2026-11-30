@@ -56,6 +56,18 @@
         background: var(--panel-2);
       }
       .refresh:hover { border-color: var(--cyan); color: var(--cyan); }
+      .focus-card {
+        display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(250px, .9fr); gap: 18px; margin: 0 0 18px; padding: 20px;
+        border: 1px solid rgba(255, 113, 140, .4); border-radius: 14px;
+        background: linear-gradient(115deg, rgba(109, 32, 63, .43), rgba(21, 31, 55, .98)); box-shadow: var(--shadow);
+      }
+      .focus-card h2 { margin-top: 3px; font-size: clamp(20px, 2.5vw, 28px); }
+      .focus-kicker { color: #ffb3c2; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .focus-copy { margin: 8px 0 0; color: #d5ddef; line-height: 1.55; font-size: 14px; }
+      .focus-stats { display: grid; grid-template-columns: repeat(2, 1fr); align-content: center; gap: 10px; }
+      .focus-stat { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .34); }
+      .focus-stat span { display: block; color: var(--muted); font-size: 11px; }
+      .focus-stat b { display: block; margin-top: 5px; font-size: 17px; }
       .notice {
         display: flex; gap: 10px; margin: 0 0 22px; padding: 12px 14px; border-left: 3px solid var(--amber);
         color: #e4e9f8; background: rgba(255, 201, 105, .09); border-radius: 0 8px 8px 0; font-size: 14px;
@@ -84,6 +96,7 @@
       .status { padding: 5px 8px; }
       .stable { color: #bcfff1; background: rgba(86, 224, 222, .12); }
       .risk { color: #ffe0e7; background: rgba(255, 113, 140, .16); }
+      .monitor { color: #ffebbc; background: rgba(255, 201, 105, .16); }
       .cold { color: #d7e1ff; background: rgba(129, 167, 255, .16); }
       .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0 18px; }
       .pipeline-step { position: relative; padding: 13px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .3); }
@@ -96,6 +109,20 @@
       td { padding: 11px 9px; border-top: 1px solid var(--border); white-space: nowrap; }
       td.muted { color: var(--muted); }
       .footer { margin-top: 22px; color: var(--muted); font-size: 12px; text-align: center; }
+      .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 16px 0; }
+      .filter { display: grid; gap: 6px; min-width: 175px; color: var(--muted); font-size: 14px; font-weight: 700; }
+      select {
+        appearance: none; width: 100%; padding: 10px 33px 10px 11px; color: var(--ink); border: 1px solid var(--border); border-radius: 9px;
+        background: var(--panel-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='8' viewBox='0 0 13 8'%3E%3Cpath d='M1 1.3 6.5 6.7 12 1.3' fill='none' stroke='%2391a0bd' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center;
+      }
+      select:focus { outline: 2px solid rgba(86, 224, 222, .75); outline-offset: 2px; }
+      .reset { border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; color: var(--ink); cursor: pointer; background: transparent; }
+      .reset:hover { border-color: var(--cyan); color: var(--cyan); }
+      details { margin-top: 14px; border-top: 1px solid var(--border); }
+      summary { padding: 14px 0 3px; color: var(--cyan); cursor: pointer; font-size: 13px; font-weight: 750; }
+      .assumptions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px 0 3px; }
+      .assumption { padding: 11px; border: 1px solid var(--border); border-radius: 9px; color: #ced8ed; background: rgba(6, 11, 24, .25); font-size: 12px; line-height: 1.45; }
+      .assumption b { display: block; margin-bottom: 5px; color: var(--ink); }
       #error { display: none; padding: 14px; color: #ffdce4; border: 1px solid var(--danger); border-radius: 10px; }
       @media (max-width: 850px) {
         .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -103,6 +130,8 @@
         .pipeline { grid-template-columns: repeat(2, 1fr); }
         .pipeline-step:nth-child(2)::after { display: none; }
         .hero { align-items: flex-start; flex-direction: column; }
+        .focus-card { grid-template-columns: 1fr; }
+        .assumptions { grid-template-columns: 1fr; }
       }
       @media (max-width: 520px) { .topbar { padding: 0 5vw; } .tag { display: none; } main { width: min(94vw, 1280px); } }
     </style>
@@ -116,13 +145,14 @@
       <section class="hero">
         <div>
           <p class="eyebrow">Infotact Solutions · Data Analytics</p>
-          <h1>Turn climate risk into a market decision.</h1>
-          <p class="subhead">Week 3, Day 1 extends the cold-chain view with an explainable spoilage-pressure model and quality-adjusted market comparison for each simulated shipment.</p>
+          <h1>Prioritise the shipment that needs action.</h1>
+          <p class="subhead">Week 3, Day 2 turns the Day 1 market calculation into an operator-ready decision queue with priority status, filters, and reroute details.</p>
         </div>
         <button class="refresh" type="button" onclick="loadDashboard()">↻ Refresh demo</button>
       </section>
-      <div class="notice"><strong>Day 1 scope:</strong><span>This local demo uses simulated telemetry and transparent prototype assumptions. It estimates spoilage pressure, compares market options, and produces a recommendation; it is not a live trading or food-safety system.</span></div>
+      <div class="notice"><strong>Day 2 scope:</strong><span>This local demo uses simulated telemetry and transparent prototype assumptions. The prioritised queue is designed for analyst review; it is not a live trading or food-safety system.</span></div>
       <div id="error"></div>
+      <section id="top-priority" class="focus-card" aria-live="polite"></section>
       <section class="metrics" aria-label="Dashboard metrics">
         <article class="metric ok"><span>Telemetry readings</span><strong id="metric-readings">—</strong><small>Validated 15-minute sensor events</small></article>
         <article class="metric alert"><span>At-risk readings</span><strong id="metric-risk-events">—</strong><small>Temperature above the commodity threshold</small></article>
@@ -137,15 +167,35 @@
           <div class="chart-wrap"><svg id="temperature-chart" viewBox="0 0 820 270" role="img" aria-label="Temperature over time by container"></svg></div>
         </article>
         <article class="panel">
-          <div class="panel-title"><h2>Recommended market action</h2><span class="status risk">Week 3 Day 1</span></div>
+          <div class="panel-title"><h2>Recommended market action</h2><span class="status risk">Priority queue</span></div>
           <p class="caption">Each option compares projected quality at arrival, local price, travel time, and handling cost.</p>
           <div id="recommendation-cards" class="alert-list"></div>
         </article>
       </section>
       <section class="panel" style="margin-bottom:18px">
-        <div class="panel-title"><h2>Spoilage arbitrage decision engine</h2><span class="status stable">Explainable prototype</span></div>
+        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 2</span></div>
         <p class="caption">Current quality is reduced by observation time and above-threshold temperature/humidity exposure. Market value is then adjusted for remaining quality, travel time, price, and handling cost.</p>
+        <div class="filters" aria-label="Decision queue filters">
+          <label class="filter">Action
+            <select id="action-filter"><option value="ALL">All actions</option><option value="REROUTE">Reroute only</option><option value="CONTINUE">Continue only</option></select>
+          </label>
+          <label class="filter">Commodity
+            <select id="commodity-filter"><option value="ALL">All commodities</option></select>
+          </label>
+          <label class="filter">Priority
+            <select id="priority-filter"><option value="ALL">All priorities</option><option value="URGENT">Urgent</option><option value="MONITOR">Monitor</option><option value="STABLE">Stable</option></select>
+          </label>
+          <button class="reset" type="button" onclick="resetFilters()">Reset filters</button>
+        </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Quality now</th><th>Remaining shelf life</th><th>Temperature exposure</th><th>Primary market value</th><th>Best market</th><th>Best value</th><th>Margin</th><th>Action</th></tr></thead><tbody id="recommendation-table"></tbody></table></div>
+        <details>
+          <summary>Show Day 2 model assumptions</summary>
+          <div class="assumptions">
+            <div class="assumption"><b>Sensor cadence</b>Each mock event represents a 15-minute sensor interval. The model aggregates temperature and humidity above each commodity’s configured limit.</div>
+            <div class="assumption"><b>Decision threshold</b>A secondary market is marked <em>REROUTE</em> only when it improves projected recoverable value by at least ₹3/kg.</div>
+            <div class="assumption"><b>Priority status</b>Reroutes are urgent. Containers with at least 35% modelled spoilage risk are monitored; others remain stable.</div>
+          </div>
+        </details>
       </section>
       <section class="panel">
         <div class="panel-title"><h2>Week 1–3 Day 1 data flow</h2><span id="refreshed-at" class="caption"></span></div>
@@ -172,6 +222,8 @@
       const statusClass = (status) => status === "At risk" ? "risk" : status === "Cold alert" ? "cold" : "stable";
       const statusPill = (status) => `<span class="status ${statusClass(status)}">${escapeHtml(status)}</span>`;
       const decisionPill = (decision) => `<span class="status ${decision === "REROUTE" ? "risk" : "stable"}">${escapeHtml(decision)}</span>`;
+      const priorityPill = (priority) => `<span class="status ${priority === "URGENT" ? "risk" : priority === "MONITOR" ? "monitor" : "stable"}">${escapeHtml(priority)}</span>`;
+      let currentDashboardData = null;
 
       function drawChart(readingsByContainer) {
         const svg = document.getElementById("temperature-chart");
@@ -199,15 +251,52 @@
         svg.innerHTML = markup;
       }
 
+      function populateCommodityFilter(data) {
+        const select = document.getElementById("commodity-filter");
+        const selectedValue = select.value;
+        const commodities = [...new Set(data.recommendations.map((row) => row.commodity))].sort();
+        select.innerHTML = `<option value="ALL">All commodities</option>${commodities.map((commodity) => `<option value="${escapeHtml(commodity)}">${escapeHtml(commodity[0].toUpperCase() + commodity.slice(1))}</option>`).join("")}`;
+        select.value = commodities.includes(selectedValue) ? selectedValue : "ALL";
+      }
+
+      function filteredRecommendations() {
+        if (!currentDashboardData) return [];
+        const action = document.getElementById("action-filter").value;
+        const commodity = document.getElementById("commodity-filter").value;
+        const priority = document.getElementById("priority-filter").value;
+        return currentDashboardData.recommendations.filter((row) =>
+          (action === "ALL" || row.recommendation === action)
+          && (commodity === "ALL" || row.commodity === commodity)
+          && (priority === "ALL" || row.priority_status === priority)
+        );
+      }
+
+      function renderDecisionQueue() {
+        const rows = filteredRecommendations();
+        document.getElementById("recommendation-cards").innerHTML = rows.length
+          ? rows.map((row) => `<div class="alert"><strong>${priorityPill(row.priority_status)} ${escapeHtml(row.container_id)} · ${decisionPill(row.recommendation)}</strong><p><b>${escapeHtml(row.recommended_market)}</b> is the recommended market. Margin: ₹${row.arbitrage_margin_inr_per_kg.toFixed(2)}/kg. ${escapeHtml(row.reason)}</p></div>`).join("")
+          : "<p class='caption'>No container matches the selected filters.</p>";
+        document.getElementById("recommendation-table").innerHTML = rows.length
+          ? rows.map((row) => `<tr><td><b>#${row.priority_rank} ${escapeHtml(row.container_id)}</b><br>${priorityPill(row.priority_status)}</td><td>${row.quality_now_pct.toFixed(1)}%</td><td>${row.remaining_shelf_life_hours.toFixed(1)}h</td><td>${row.temperature_degree_hours.toFixed(2)} degree-hours</td><td>₹${row.primary_value_inr_per_kg.toFixed(2)}/kg</td><td>${escapeHtml(row.recommended_market)}</td><td>₹${row.recommended_value_inr_per_kg.toFixed(2)}/kg</td><td>${row.arbitrage_margin_inr_per_kg >= 0 ? "+" : ""}₹${row.arbitrage_margin_inr_per_kg.toFixed(2)}</td><td>${decisionPill(row.recommendation)}</td></tr>`).join("")
+          : "<tr><td colspan='9' class='muted'>No container matches the selected filters.</td></tr>";
+      }
+
+      function renderTopPriority(data) {
+        const row = data.top_priority;
+        document.getElementById("top-priority").innerHTML = `<div><div class="focus-kicker">Highest-priority decision · ${priorityPill(row.priority_status)}</div><h2>${escapeHtml(row.container_id)} → ${escapeHtml(row.recommended_market)}</h2><p class="focus-copy">${escapeHtml(row.reason)} The recommended route improves projected recoverable value by <b>₹${row.arbitrage_margin_inr_per_kg.toFixed(2)}/kg</b> compared with ${escapeHtml(row.primary_market)}.</p></div><div class="focus-stats"><div class="focus-stat"><span>Action</span><b>${escapeHtml(row.recommendation)}</b></div><div class="focus-stat"><span>Spoilage risk</span><b>${row.spoilage_risk_score.toFixed(1)}%</b></div><div class="focus-stat"><span>Quality now</span><b>${row.quality_now_pct.toFixed(1)}%</b></div><div class="focus-stat"><span>Travel time saved</span><b>${(row.market_options.find((option) => option.option_type === "primary").travel_hours - row.market_options.find((option) => option.market === row.recommended_market).travel_hours).toFixed(1)}h</b></div></div>`;
+      }
+
       function populateDashboard(data) {
+        currentDashboardData = data;
         document.getElementById("metric-readings").textContent = data.total_readings;
         document.getElementById("metric-risk-events").textContent = data.at_risk_events;
         document.getElementById("metric-reroutes").textContent = data.reroute_recommendations;
         document.getElementById("metric-value").textContent = `₹${data.value_protected_inr_per_kg.toFixed(2)}`;
         document.getElementById("refreshed-at").textContent = `Updated ${displayTime(data.generated_at)}`;
         drawChart(data.readings_by_container);
-        document.getElementById("recommendation-cards").innerHTML = data.recommendations.map((row) => `<div class="alert"><strong>${escapeHtml(row.container_id)} · ${decisionPill(row.recommendation)}</strong><p><b>${escapeHtml(row.recommended_market)}</b> is the recommended market. Margin: ₹${row.arbitrage_margin_inr_per_kg.toFixed(2)}/kg. ${escapeHtml(row.reason)}</p></div>`).join("");
-        document.getElementById("recommendation-table").innerHTML = data.recommendations.map((row) => `<tr><td><b>${escapeHtml(row.container_id)}</b></td><td>${row.quality_now_pct.toFixed(1)}%</td><td>${row.remaining_shelf_life_hours.toFixed(1)}h</td><td>${row.temperature_degree_hours.toFixed(2)} degree-hours</td><td>₹${row.primary_value_inr_per_kg.toFixed(2)}/kg</td><td>${escapeHtml(row.recommended_market)}</td><td>₹${row.recommended_value_inr_per_kg.toFixed(2)}/kg</td><td>${row.arbitrage_margin_inr_per_kg >= 0 ? "+" : ""}₹${row.arbitrage_margin_inr_per_kg.toFixed(2)}</td><td>${decisionPill(row.recommendation)}</td></tr>`).join("");
+        populateCommodityFilter(data);
+        renderTopPriority(data);
+        renderDecisionQueue();
         document.getElementById("container-table").innerHTML = data.containers.map((row) => `<tr><td><b>${escapeHtml(row.container_id)}</b></td><td class="muted">${escapeHtml(row.route_id)}</td><td>${escapeHtml(row.commodity)}</td><td>${escapeHtml(row.destination_market)}</td><td>${row.temperature_c.toFixed(1)}°C</td><td>${row.humidity_pct.toFixed(1)}%</td><td class="muted">${displayTime(row.last_seen)}</td><td>${statusPill(row.status)}</td><td>${decisionPill(row.recommendation)} ${escapeHtml(row.recommended_market)}</td></tr>`).join("");
         document.getElementById("raw-table").innerHTML = data.raw_rows.map((row) => `<tr><td class="muted">${escapeHtml(row.event_id)}</td><td>${displayTime(row.event_ts)}</td><td><b>${escapeHtml(row.container_id)}</b></td><td class="muted">${escapeHtml(row.route_id)}</td><td>${row.temperature_c.toFixed(1)}°C</td><td>${row.humidity_pct.toFixed(1)}%</td><td>${row.vibration_g.toFixed(3)}g</td><td>${statusPill(row.status)}</td></tr>`).join("");
       }
@@ -224,6 +313,15 @@
           error.style.display = "block";
         }
       }
+      function resetFilters() {
+        document.getElementById("action-filter").value = "ALL";
+        document.getElementById("commodity-filter").value = "ALL";
+        document.getElementById("priority-filter").value = "ALL";
+        renderDecisionQueue();
+      }
+      ["action-filter", "commodity-filter", "priority-filter"].forEach((id) => {
+        document.getElementById(id).addEventListener("change", renderDecisionQueue);
+      });
       loadDashboard();
     </script>
   </body>

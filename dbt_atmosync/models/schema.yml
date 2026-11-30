@@ -60,6 +60,10 @@ models:
         tests:
           - accepted_values:
               values: [REROUTE, CONTINUE]
+      - name: priority_status
+        tests:
+          - accepted_values:
+              values: [URGENT, MONITOR, STABLE]
       - name: arbitrage_margin_inr_per_kg
         tests:
           - accepted_range: {min_value: -10000, max_value: 10000}

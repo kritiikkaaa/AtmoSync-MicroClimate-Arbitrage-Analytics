@@ -110,6 +110,15 @@ def create_dashboard_snapshot(event_count: int = DEFAULT_EVENT_COUNT) -> dict[st
         )
 
     at_risk_events = [row for row in raw_rows if row["status"] == "At risk"]
+    recommendations.sort(
+        key=lambda recommendation: (
+            recommendation["priority_status"] != "URGENT",
+            -float(recommendation["spoilage_risk_score"]),
+            -float(recommendation["arbitrage_margin_inr_per_kg"]),
+        )
+    )
+    for rank, recommendation in enumerate(recommendations, start=1):
+        recommendation["priority_rank"] = rank
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "mode": "Local review demo — simulated telemetry and Week 3 Day 1 decision model",
@@ -130,6 +139,7 @@ def create_dashboard_snapshot(event_count: int = DEFAULT_EVENT_COUNT) -> dict[st
         ),
         "containers": containers,
         "recommendations": recommendations,
+        "top_priority": recommendations[0],
         "readings_by_container": dict(readings_by_container),
         "recent_alerts": list(reversed(at_risk_events[-6:])),
         "raw_rows": list(reversed(raw_rows[-12:])),

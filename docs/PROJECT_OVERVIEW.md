@@ -29,7 +29,8 @@ The project brief calls for Apache Kafka for streaming ingestion, Snowflake for 
 | --- | --- |
 | Week 1 | Python sensor simulator; Kafka topic/producer; Snowflake `RAW_IOT_TELEMETRY` design and loader; Superset local deployment foundations and role guidance. |
 | Week 2 | Mock commodity-price seed; dbt source and staging models; validation tests; telemetry-to-price join; baseline Superset datasets/charts for routes and temperature. |
-| Week 3, Day 1 | Explainable spoilage-pressure calculation, remaining-shelf-life estimate, market comparison, `CONTINUE`/`REROUTE` recommendation, dbt model definitions, and local decision-dashboard view. See `docs/WEEK_3_DAY_1.md`. |
+| Week 3, Day 1 | Explainable spoilage-pressure calculation, remaining-shelf-life estimate, market comparison, `CONTINUE`/`REROUTE` recommendation, and dbt model definitions. See `docs/WEEK_3_DAY_1.md`. |
+| Week 3, Day 2 | Core arbitrage UI: ranked at-risk decision queue, priority status, action/commodity/priority filters, and visible reroute details. See `docs/WEEK_3_DAY_2.md`. |
 | Remainder of Week 3 — not implemented | Validate model assumptions with approved data and build the connected executive arbitrage dashboard in Superset. |
 | Week 4 — not implemented | Scheduled dbt orchestration, Snowflake optimization, and Slack/email alerts. |
 

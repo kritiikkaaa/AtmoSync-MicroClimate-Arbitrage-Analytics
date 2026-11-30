@@ -1,4 +1,4 @@
-# Local Dashboard — What to Show in the Week 3, Day 1 Review
+# Local Dashboard — What to Show in the Week 3, Day 2 Review
 
 ## Start it
 
@@ -21,20 +21,23 @@ No `.env`, Docker, Kafka, Snowflake, or dbt installation is required for this vi
 | Container A alert | “Container A is given a controlled temperature/humidity drift to test whether abnormal cold-chain conditions become visible.” |
 | Spoilage arbitrage decision engine | “The model calculates exposure, estimated remaining shelf life, quality-adjusted market value, and a Continue/Reroute action.” |
 | Recommended market action | “Container A's shorter Pune route preserves more value in the prototype calculation, so it is recommended for rerouting.” |
+| Highest-priority decision | “The dashboard places the urgent Container A reroute first, so an analyst can act on the most time-sensitive shipment.” |
+| Filters | “The decision queue can be filtered by action, commodity, and priority. This lets a trader focus only on reroutes or only on one commodity.” |
 | Route-health table | “The cleaned dataset groups container readings by route, commodity, destination, status, and model decision.” |
 | Raw telemetry table | “These are the fields that are sent as Kafka JSON and stored in Snowflake’s raw `VARIANT` payload in the connected pipeline.” |
 | Data-flow cards | “Week 1 builds simulator/Kafka/raw storage, Week 2 cleans and joins the data, and Week 3 Day 1 converts the sensor exposure into a market action.” |
 
 ## Honest scope statement
 
-The page has a visible **Local simulated demo** label. It is a presentation interface for the completed Week 1–3 Day 1 code and is not presented as a live Superset/Snowflake connection. The actual Kafka, Snowflake, dbt, and Superset implementation files remain in the repository and the connected review steps are in `MID_PROJECT_REVIEW.md`.
+The page has a visible **Local simulated demo** label. It is a presentation interface for the completed Week 1–3 Day 2 code and is not presented as a live Superset/Snowflake connection. The actual Kafka, Snowflake, dbt, and Superset implementation files remain in the repository and the connected review steps are in `MID_PROJECT_REVIEW.md`.
 
 ## Suggested two-minute demo
 
 1. Open the local dashboard and point out the total readings and three containers.
 2. Explain the Temperature Trend chart and the 7°C threshold.
 3. Open/point to the Container A alert and explain that it is an intentionally simulated drift.
-4. Show the Spoilage Arbitrage Decision Engine: it recommends rerouting Container A to Pune.
-5. Show the Route Health table and Raw Telemetry Events table.
-6. Finish: “The rest of Week 3 will validate these assumptions in Snowflake/Superset. Week 4 will automate scheduled dbt runs and alerts.”
+4. Show the Highest-Priority Decision: it recommends rerouting Container A to Pune.
+5. Filter the queue to **Reroute only**, then reset it.
+6. Show the Route Health table and Raw Telemetry Events table.
+7. Finish: “The rest of Week 3 will validate these assumptions in Snowflake/Superset. Week 4 will automate scheduled dbt runs and alerts.”
 

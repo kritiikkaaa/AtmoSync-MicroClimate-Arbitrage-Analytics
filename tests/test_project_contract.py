@@ -54,6 +54,7 @@ class ProjectContractTests(unittest.TestCase):
         self.assertTrue(any(row["container_id"] == "CONT-A-AVO-001" for row in containers))
         self.assertEqual(snapshot["reroute_recommendations"], 1)
         self.assertEqual(snapshot["recommendations"][0]["recommendation"], "REROUTE")
+        self.assertEqual(snapshot["top_priority"]["priority_status"], "URGENT")
 
 
 if __name__ == "__main__":
