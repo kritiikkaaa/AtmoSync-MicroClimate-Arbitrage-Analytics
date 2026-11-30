@@ -53,7 +53,7 @@ For a browser-ready Week 3 Day 2 demo that needs no Docker or Snowflake account:
 make dashboard
 ```
 
-Open [http://localhost:8000](http://localhost:8000). The dashboard visualizes simulator data, Container A’s controlled drift, spoilage exposure, a ranked decision queue, filterable at-risk actions, quality-adjusted market values, and an explainable reroute recommendation. It clearly labels itself as a **local simulated demo**; the separate Superset instructions remain the connected-environment deliverable. See [docs/LOCAL_DASHBOARD.md](docs/LOCAL_DASHBOARD.md), [docs/WEEK_3_DAY_1.md](docs/WEEK_3_DAY_1.md), and [docs/WEEK_3_DAY_2.md](docs/WEEK_3_DAY_2.md).
+Open [http://localhost:8000](http://localhost:8000). The dashboard visualizes simulator data, Container A’s controlled drift, spoilage exposure, a ranked decision queue, filterable at-risk actions, quality-adjusted market values, and an explainable reroute recommendation. It clearly labels itself as a **local simulated demo**; the separate Superset instructions remain the connected-environment deliverable. See [docs/LOCAL_DASHBOARD.md](docs/LOCAL_DASHBOARD.md), [docs/WEEK_3_WRITE_UP.md](docs/WEEK_3_WRITE_UP.md), [docs/WEEK_3_DAY_1.md](docs/WEEK_3_DAY_1.md), and [docs/WEEK_3_DAY_2.md](docs/WEEK_3_DAY_2.md).
 
 ## Run the local development services
 
