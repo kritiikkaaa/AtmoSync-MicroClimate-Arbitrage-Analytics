@@ -34,6 +34,8 @@ th { color:#54d6b1; }
   <div class="card"><span>Weighted avg temperature</span><strong>8.31 °C</strong></div>
   <div class="card"><span>Weighted avg humidity</span><strong>67.91%</strong></div>
 </div>
+<label for="containerSearch">Filter by container or commodity:</label>
+<input id="containerSearch" type="search" placeholder="Try CONT_002 or Grapes">
 <table>
 <thead><tr>
 <th>Container</th><th>Commodity</th><th>Alternate market</th>
@@ -42,5 +44,14 @@ th { color:#54d6b1; }
 <tbody><tr><td>CONT_001</td><td>Mango</td><td>Pune</td><td>2.60%</td><td>₹20,000<div class="bar"><span style="width:100.0%"></span></div></td><td>Review alternate market</td></tr><tr><td>CONT_002</td><td>Grapes</td><td>Delhi</td><td>62.03%</td><td>₹14,000<div class="bar"><span style="width:70.0%"></span></div></td><td>Reroute candidate</td></tr><tr><td>CONT_003</td><td>Avocado</td><td>Bengaluru</td><td>42.72%</td><td>₹18,000<div class="bar"><span style="width:90.0%"></span></div></td><td>Review alternate market</td></tr></tbody>
 </table>
 </main>
+<script>
+document.getElementById("containerSearch").addEventListener("input", function () {
+    const query = this.value.toLowerCase().trim();
+    document.querySelectorAll("tbody tr").forEach(function (row) {
+        const searchable = row.cells[0].textContent + " " + row.cells[1].textContent;
+        row.hidden = !searchable.toLowerCase().includes(query);
+    });
+});
+</script>
 </body>
 </html>

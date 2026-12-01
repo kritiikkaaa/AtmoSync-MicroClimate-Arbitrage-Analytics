@@ -104,6 +104,8 @@ th {{ color:#54d6b1; }}
   <div class="card"><span>Weighted avg temperature</span><strong>{avg_temperature:.2f} °C</strong></div>
   <div class="card"><span>Weighted avg humidity</span><strong>{avg_humidity:.2f}%</strong></div>
 </div>
+<label for="containerSearch">Filter by container or commodity:</label>
+<input id="containerSearch" type="search" placeholder="Try CONT_002 or Grapes">
 <table>
 <thead><tr>
 <th>Container</th><th>Commodity</th><th>Alternate market</th>
@@ -112,6 +114,15 @@ th {{ color:#54d6b1; }}
 <tbody>{''.join(table_rows)}</tbody>
 </table>
 </main>
+<script>
+document.getElementById("containerSearch").addEventListener("input", function () {{
+    const query = this.value.toLowerCase().trim();
+    document.querySelectorAll("tbody tr").forEach(function (row) {{
+        const searchable = row.cells[0].textContent + " " + row.cells[1].textContent;
+        row.hidden = !searchable.toLowerCase().includes(query);
+    }});
+}});
+</script>
 </body>
 </html>
 """
