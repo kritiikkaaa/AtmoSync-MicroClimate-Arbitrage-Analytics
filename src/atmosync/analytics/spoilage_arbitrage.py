@@ -133,10 +133,15 @@ def calculate_spoilage_pressure(
 
 
 def evaluate_market_option(
-    option: MarketOption, quality_now_pct: float, rule: CommodityRule
+    option: MarketOption,
+    quality_now_pct: float,
+    rule: CommodityRule,
+    minimum_shelf_life_buffer_hours: float = 2.0,
 ) -> dict[str, object]:
-    """Project quality and recoverable value for one reachable market."""
+    """Project quality, value, and arrival feasibility for one market."""
 
+    time_to_spoilage_hours = max(0.0, quality_now_pct / 100 * rule.shelf_life_hours)
+    shelf_life_buffer_hours = time_to_spoilage_hours - option.travel_hours
     quality_at_arrival_pct = max(
         0.0, quality_now_pct - option.travel_hours / rule.shelf_life_hours * 100
     )
@@ -151,6 +156,13 @@ def evaluate_market_option(
         "distance_km": option.distance_km,
         "market_price_inr_per_kg": option.market_price_inr_per_kg,
         "handling_cost_inr_per_kg": option.handling_cost_inr_per_kg,
+        "time_to_spoilage_hours": round(time_to_spoilage_hours, 2),
+        "shelf_life_buffer_hours": round(shelf_life_buffer_hours, 2),
+        "market_feasibility": (
+            "FEASIBLE"
+            if shelf_life_buffer_hours >= minimum_shelf_life_buffer_hours
+            else "NOT_FEASIBLE"
+        ),
         "quality_at_arrival_pct": round(quality_at_arrival_pct, 2),
         "recoverable_value_inr_per_kg": round(recoverable_value_inr_per_kg, 2),
     }
@@ -179,7 +191,13 @@ def build_arbitrage_recommendation(
     primary = next((option for option in evaluated_options if option["option_type"] == "primary"), None)
     if primary is None:
         raise ValueError(f"No primary market is configured for {container_id}")
-    best = max(evaluated_options, key=lambda option: float(option["recoverable_value_inr_per_kg"]))
+    feasible_options = [
+        option for option in evaluated_options if option["market_feasibility"] == "FEASIBLE"
+    ]
+    best = max(
+        feasible_options or evaluated_options,
+        key=lambda option: float(option["recoverable_value_inr_per_kg"]),
+    )
     arbitrage_margin = float(best["recoverable_value_inr_per_kg"]) - float(primary["recoverable_value_inr_per_kg"])
     should_reroute = best["option_type"] == "secondary" and arbitrage_margin >= reroute_minimum_gain_inr_per_kg
     spoilage_risk_score = max(0.0, min(100.0, 100.0 - float(spoilage["quality_now_pct"])))
@@ -198,6 +216,9 @@ def build_arbitrage_recommendation(
         "primary_market": primary["market"],
         "primary_value_inr_per_kg": primary["recoverable_value_inr_per_kg"],
         "recommended_market": best["market"],
+        "recommended_market_feasibility": best["market_feasibility"],
+        "time_to_spoilage_hours": best["time_to_spoilage_hours"],
+        "recommended_shelf_life_buffer_hours": best["shelf_life_buffer_hours"],
         "recommended_value_inr_per_kg": best["recoverable_value_inr_per_kg"],
         "arbitrage_margin_inr_per_kg": round(arbitrage_margin, 2),
         "recommendation": "REROUTE" if should_reroute else "CONTINUE",

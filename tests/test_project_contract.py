@@ -35,6 +35,7 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn("quality_now_pct", exposure)
         self.assertIn("ref('market_options')", arbitrage)
         self.assertIn("'REROUTE'", arbitrage)
+        self.assertIn("market_feasibility", arbitrage)
 
     def test_dry_run_publishes_json_without_kafka_dependency(self) -> None:
         output = io.StringIO()
@@ -55,6 +56,7 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(snapshot["reroute_recommendations"], 1)
         self.assertEqual(snapshot["recommendations"][0]["recommendation"], "REROUTE")
         self.assertEqual(snapshot["top_priority"]["priority_status"], "URGENT")
+        self.assertEqual(snapshot["top_priority"]["recommended_market_feasibility"], "FEASIBLE")
 
 
 if __name__ == "__main__":

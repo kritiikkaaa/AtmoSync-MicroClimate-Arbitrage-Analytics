@@ -1,7 +1,7 @@
 {{ config(materialized='view') }}
 
--- Week 3 Day 1: compare quality-adjusted value at the normal market against
--- each configured alternative. A reroute requires a >= INR 3/kg improvement.
+-- Week 3 Day 3: feasible markets (at least a two-hour shelf-life buffer) are
+-- preferred before values are compared. A reroute needs a >= INR 3/kg gain.
 with exposure as (
     select * from {{ ref('int_spoilage_exposure') }}
 ),
@@ -25,6 +25,12 @@ market_scenarios as (
         options.distance_km,
         options.market_price_inr_per_kg,
         options.handling_cost_inr_per_kg,
+        exposure.remaining_shelf_life_hours as time_to_spoilage_hours,
+        exposure.remaining_shelf_life_hours - options.travel_hours as shelf_life_buffer_hours,
+        case
+            when exposure.remaining_shelf_life_hours - options.travel_hours >= 2 then 'FEASIBLE'
+            else 'NOT_FEASIBLE'
+        end as market_feasibility,
         greatest(
             0,
             exposure.quality_now_pct - options.travel_hours / exposure.shelf_life_hours * 100
@@ -57,7 +63,10 @@ ranked_options as (
         *,
         row_number() over (
             partition by container_id
-            order by recoverable_value_inr_per_kg desc, travel_hours asc
+            order by
+                case when market_feasibility = 'FEASIBLE' then 1 else 0 end desc,
+                recoverable_value_inr_per_kg desc,
+                travel_hours asc
         ) as value_rank
     from valued_scenarios
 )
@@ -79,6 +88,9 @@ select
     ranked.option_type as recommended_option_type,
     ranked.travel_hours as recommended_travel_hours,
     ranked.distance_km as recommended_distance_km,
+    ranked.time_to_spoilage_hours,
+    ranked.shelf_life_buffer_hours as recommended_shelf_life_buffer_hours,
+    ranked.market_feasibility as recommended_market_feasibility,
     ranked.quality_at_arrival_pct as recommended_quality_at_arrival_pct,
     ranked.recoverable_value_inr_per_kg as recommended_value_inr_per_kg,
     round(

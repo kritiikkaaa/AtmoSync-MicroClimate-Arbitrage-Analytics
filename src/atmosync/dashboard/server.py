@@ -3,7 +3,7 @@
 This browser view uses the project's deterministic simulator so it is useful in
 a classroom/demo setting without Kafka, Snowflake, or Superset credentials. It
 does not replace the documented Superset integration; it is an honest local
-presentation layer for the implemented Week 1–3 Day 1 data contract.
+presentation layer for the implemented Week 1–3 Day 3 data contract.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def _temperature_status(temperature_c: float) -> str:
 
 
 def create_dashboard_snapshot(event_count: int = DEFAULT_EVENT_COUNT) -> dict[str, object]:
-    """Create browser-ready telemetry, health, and Day 1 decision data."""
+    """Create browser-ready telemetry, health, and Day 3 feasibility data."""
 
     if event_count < len(CONTAINER_PROFILES):
         raise ValueError("event_count must include at least one reading per container")
@@ -121,7 +121,7 @@ def create_dashboard_snapshot(event_count: int = DEFAULT_EVENT_COUNT) -> dict[st
         recommendation["priority_rank"] = rank
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "mode": "Local review demo — simulated telemetry and Week 3 Day 1 decision model",
+        "mode": "Local review demo — simulated telemetry and Week 3 Day 3 feasibility model",
         "total_readings": len(events),
         "container_count": len(CONTAINER_PROFILES),
         "at_risk_events": len(at_risk_events),

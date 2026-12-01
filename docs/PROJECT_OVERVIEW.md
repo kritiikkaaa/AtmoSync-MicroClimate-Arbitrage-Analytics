@@ -19,7 +19,7 @@ The intended operational story is a commodities trader monitoring a container. W
 | Raw sensor messages are semi-structured and high-volume. | Kafka separates event production from consumption; Snowflake keeps an immutable JSON landing layer. |
 | Analysts need trustworthy, reusable fields instead of JSON fragments. | dbt types, validates, deduplicates, and enriches telemetry with price reference data. |
 | Operations users need to notice abnormal conditions quickly. | Superset baseline time-series, route, and raw-data views make the stream visible. |
-| Rerouting requires a financial decision, not only a sensor alert. | The Week 3 Day 1 prototype compares spoilage pressure with market price, travel time, distance, and handling costs. |
+| Rerouting requires a financial decision, not only a sensor alert. | The Week 3 prototype compares spoilage pressure with market price, travel time, distance, handling costs, and shelf-life feasibility. |
 
 ## Required technology modules
 
@@ -31,6 +31,7 @@ The project brief calls for Apache Kafka for streaming ingestion, Snowflake for 
 | Week 2 | Mock commodity-price seed; dbt source and staging models; validation tests; telemetry-to-price join; baseline Superset datasets/charts for routes and temperature. |
 | Week 3, Day 1 | Explainable spoilage-pressure calculation, remaining-shelf-life estimate, market comparison, `CONTINUE`/`REROUTE` recommendation, and dbt model definitions. See `docs/WEEK_3_DAY_1.md`. |
 | Week 3, Day 2 | Core arbitrage UI: ranked at-risk decision queue, priority status, action/commodity/priority filters, and visible reroute details. See `docs/WEEK_3_DAY_2.md`. |
+| Week 3, Day 3 | Time-to-spoilage versus travel-time feasibility check, shelf-life buffer, feasible-market safeguard, and interactive market-option explorer. See `docs/WEEK_3_DAY_3.md`. |
 | Remainder of Week 3 — not implemented | Validate model assumptions with approved data and build the connected executive arbitrage dashboard in Superset. |
 | Week 4 — not implemented | Scheduled dbt orchestration, Snowflake optimization, and Slack/email alerts. |
 
@@ -59,4 +60,4 @@ Container A has a controlled simulated temperature/humidity drift. It is intenti
 
 ## Deliverables required by the assignment
 
-The assignment letter requires source code where applicable, project documentation/report, a presentation, model evaluation results where applicable, and a final demonstration where applicable. This Week 1–3 Day 1 repository supplies the source, documentation, test evidence structure, and review material. A final presentation/demonstration can be prepared after the remaining Week 3–4 features and a connected Snowflake/Superset environment are complete.
+The assignment letter requires source code where applicable, project documentation/report, a presentation, model evaluation results where applicable, and a final demonstration where applicable. This Week 1–3 Day 3 repository supplies the source, documentation, test evidence structure, and review material. A final presentation/demonstration can be prepared after the remaining Week 3–4 features and a connected Snowflake/Superset environment are complete.

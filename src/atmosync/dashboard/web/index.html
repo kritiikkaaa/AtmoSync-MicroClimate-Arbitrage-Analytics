@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AtmoSync | Week 3 Day 1 Analytics Dashboard</title>
+    <title>AtmoSync | Week 3 Day 3 Analytics Dashboard</title>
     <style>
       :root {
         --ink: #eaf0ff;
@@ -98,7 +98,7 @@
       .risk { color: #ffe0e7; background: rgba(255, 113, 140, .16); }
       .monitor { color: #ffebbc; background: rgba(255, 201, 105, .16); }
       .cold { color: #d7e1ff; background: rgba(129, 167, 255, .16); }
-      .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0 18px; }
+      .pipeline { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 12px 0 18px; }
       .pipeline-step { position: relative; padding: 13px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .3); }
       .pipeline-step:not(:last-child)::after { content: "→"; position: absolute; right: -9px; top: 14px; color: var(--cyan); z-index: 1; }
       .pipeline-step b { display: block; font-size: 12px; }
@@ -123,6 +123,7 @@
       .assumptions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px 0 3px; }
       .assumption { padding: 11px; border: 1px solid var(--border); border-radius: 9px; color: #ced8ed; background: rgba(6, 11, 24, .25); font-size: 12px; line-height: 1.45; }
       .assumption b { display: block; margin-bottom: 5px; color: var(--ink); }
+      .market-summary { margin: 13px 0; padding: 13px; border-left: 3px solid var(--cyan); border-radius: 0 9px 9px 0; background: rgba(86, 224, 222, .07); color: #d7e5f4; font-size: 14px; line-height: 1.5; }
       #error { display: none; padding: 14px; color: #ffdce4; border: 1px solid var(--danger); border-radius: 10px; }
       @media (max-width: 850px) {
         .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -145,12 +146,12 @@
       <section class="hero">
         <div>
           <p class="eyebrow">Infotact Solutions · Data Analytics</p>
-          <h1>Prioritise the shipment that needs action.</h1>
-          <p class="subhead">Week 3, Day 2 turns the Day 1 market calculation into an operator-ready decision queue with priority status, filters, and reroute details.</p>
+          <h1>Choose a market the shipment can still reach.</h1>
+          <p class="subhead">Week 3, Day 3 adds a shelf-life feasibility check to the decision queue, showing whether each market option can be reached with a safe time buffer.</p>
         </div>
         <button class="refresh" type="button" onclick="loadDashboard()">↻ Refresh demo</button>
       </section>
-      <div class="notice"><strong>Day 2 scope:</strong><span>This local demo uses simulated telemetry and transparent prototype assumptions. The prioritised queue is designed for analyst review; it is not a live trading or food-safety system.</span></div>
+      <div class="notice"><strong>Day 3 scope:</strong><span>This local demo uses simulated telemetry and transparent prototype assumptions. A market is preferred only if the shipment retains at least a two-hour shelf-life buffer after projected travel.</span></div>
       <div id="error"></div>
       <section id="top-priority" class="focus-card" aria-live="polite"></section>
       <section class="metrics" aria-label="Dashboard metrics">
@@ -173,7 +174,7 @@
         </article>
       </section>
       <section class="panel" style="margin-bottom:18px">
-        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 2</span></div>
+        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 3</span></div>
         <p class="caption">Current quality is reduced by observation time and above-threshold temperature/humidity exposure. Market value is then adjusted for remaining quality, travel time, price, and handling cost.</p>
         <div class="filters" aria-label="Decision queue filters">
           <label class="filter">Action
@@ -189,22 +190,34 @@
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Quality now</th><th>Remaining shelf life</th><th>Temperature exposure</th><th>Primary market value</th><th>Best market</th><th>Best value</th><th>Margin</th><th>Action</th></tr></thead><tbody id="recommendation-table"></tbody></table></div>
         <details>
-          <summary>Show Day 2 model assumptions</summary>
+          <summary>Show Day 3 model assumptions</summary>
           <div class="assumptions">
             <div class="assumption"><b>Sensor cadence</b>Each mock event represents a 15-minute sensor interval. The model aggregates temperature and humidity above each commodity’s configured limit.</div>
             <div class="assumption"><b>Decision threshold</b>A secondary market is marked <em>REROUTE</em> only when it improves projected recoverable value by at least ₹3/kg.</div>
-            <div class="assumption"><b>Priority status</b>Reroutes are urgent. Containers with at least 35% modelled spoilage risk are monitored; others remain stable.</div>
+            <div class="assumption"><b>Arrival feasibility</b>A market is marked feasible only when projected travel leaves at least two hours before estimated spoilage. Infeasible markets cannot be preferred.</div>
           </div>
         </details>
       </section>
+      <section class="panel" style="margin-bottom:18px">
+        <div class="panel-title"><h2>Market feasibility explorer</h2><span class="status cold">Time-to-spoilage vs travel time</span></div>
+        <p class="caption">Compare every available market before acting. The shelf-life buffer is estimated time to spoilage minus projected travel time.</p>
+        <div class="filters" aria-label="Market feasibility explorer control">
+          <label class="filter">Container
+            <select id="market-container-filter"></select>
+          </label>
+        </div>
+        <div id="market-explorer-summary" class="market-summary"></div>
+        <div class="table-wrap"><table><thead><tr><th>Market</th><th>Route type</th><th>Distance</th><th>Travel time</th><th>Quality at arrival</th><th>Time to spoilage</th><th>Shelf-life buffer</th><th>Feasibility</th><th>Value</th></tr></thead><tbody id="market-option-table"></tbody></table></div>
+      </section>
       <section class="panel">
-        <div class="panel-title"><h2>Week 1–3 Day 1 data flow</h2><span id="refreshed-at" class="caption"></span></div>
+        <div class="panel-title"><h2>Week 1–3 Day 3 data flow</h2><span id="refreshed-at" class="caption"></span></div>
         <div class="pipeline" aria-label="AtmoSync pipeline architecture">
           <div class="pipeline-step"><b>1 · IoT simulator</b><span>Generates sensor JSON</span></div>
           <div class="pipeline-step"><b>2 · Kafka</b><span>Streaming topic adapter</span></div>
           <div class="pipeline-step"><b>3 · Snowflake + dbt</b><span>Raw and cleaned models</span></div>
           <div class="pipeline-step"><b>4 · Spoilage model</b><span>Exposure → quality estimate</span></div>
           <div class="pipeline-step"><b>5 · Market comparison</b><span>Continue or reroute</span></div>
+          <div class="pipeline-step"><b>6 · Feasibility guard</b><span>Time-to-spoilage vs travel</span></div>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Route</th><th>Commodity</th><th>Destination</th><th>Temperature</th><th>Humidity</th><th>Last seen</th><th>Sensor status</th><th>Decision</th></tr></thead><tbody id="container-table"></tbody></table></div>
       </section>
@@ -213,7 +226,7 @@
         <p class="caption">The columns mirror the raw event fields that the Week 1 Snowflake loader persists before dbt transforms them.</p>
         <div class="table-wrap"><table><thead><tr><th>Event ID</th><th>Timestamp</th><th>Container</th><th>Route</th><th>Temperature</th><th>Humidity</th><th>Vibration</th><th>Status</th></tr></thead><tbody id="raw-table"></tbody></table></div>
       </section>
-      <p class="footer">AtmoSync · Week 3 Day 1 implementation · Local presentation mode</p>
+      <p class="footer">AtmoSync · Week 3 Day 3 implementation · Local presentation mode</p>
     </main>
     <script>
       const colors = ["#56e0de", "#81a7ff", "#ffc969"];
@@ -223,6 +236,7 @@
       const statusPill = (status) => `<span class="status ${statusClass(status)}">${escapeHtml(status)}</span>`;
       const decisionPill = (decision) => `<span class="status ${decision === "REROUTE" ? "risk" : "stable"}">${escapeHtml(decision)}</span>`;
       const priorityPill = (priority) => `<span class="status ${priority === "URGENT" ? "risk" : priority === "MONITOR" ? "monitor" : "stable"}">${escapeHtml(priority)}</span>`;
+      const feasibilityPill = (feasibility) => `<span class="status ${feasibility === "FEASIBLE" ? "stable" : "risk"}">${escapeHtml(feasibility)}</span>`;
       let currentDashboardData = null;
 
       function drawChart(readingsByContainer) {
@@ -259,6 +273,15 @@
         select.value = commodities.includes(selectedValue) ? selectedValue : "ALL";
       }
 
+      function populateMarketContainerFilter(data) {
+        const select = document.getElementById("market-container-filter");
+        const selectedValue = select.value;
+        select.innerHTML = data.recommendations.map((row) => `<option value="${escapeHtml(row.container_id)}">${escapeHtml(row.container_id)} · ${escapeHtml(row.commodity)}</option>`).join("");
+        select.value = data.recommendations.some((row) => row.container_id === selectedValue)
+          ? selectedValue
+          : data.top_priority.container_id;
+      }
+
       function filteredRecommendations() {
         if (!currentDashboardData) return [];
         const action = document.getElementById("action-filter").value;
@@ -283,7 +306,18 @@
 
       function renderTopPriority(data) {
         const row = data.top_priority;
-        document.getElementById("top-priority").innerHTML = `<div><div class="focus-kicker">Highest-priority decision · ${priorityPill(row.priority_status)}</div><h2>${escapeHtml(row.container_id)} → ${escapeHtml(row.recommended_market)}</h2><p class="focus-copy">${escapeHtml(row.reason)} The recommended route improves projected recoverable value by <b>₹${row.arbitrage_margin_inr_per_kg.toFixed(2)}/kg</b> compared with ${escapeHtml(row.primary_market)}.</p></div><div class="focus-stats"><div class="focus-stat"><span>Action</span><b>${escapeHtml(row.recommendation)}</b></div><div class="focus-stat"><span>Spoilage risk</span><b>${row.spoilage_risk_score.toFixed(1)}%</b></div><div class="focus-stat"><span>Quality now</span><b>${row.quality_now_pct.toFixed(1)}%</b></div><div class="focus-stat"><span>Travel time saved</span><b>${(row.market_options.find((option) => option.option_type === "primary").travel_hours - row.market_options.find((option) => option.market === row.recommended_market).travel_hours).toFixed(1)}h</b></div></div>`;
+        document.getElementById("top-priority").innerHTML = `<div><div class="focus-kicker">Highest-priority decision · ${priorityPill(row.priority_status)}</div><h2>${escapeHtml(row.container_id)} → ${escapeHtml(row.recommended_market)}</h2><p class="focus-copy">${escapeHtml(row.reason)} The recommended route improves projected recoverable value by <b>₹${row.arbitrage_margin_inr_per_kg.toFixed(2)}/kg</b> compared with ${escapeHtml(row.primary_market)}.</p></div><div class="focus-stats"><div class="focus-stat"><span>Action</span><b>${escapeHtml(row.recommendation)}</b></div><div class="focus-stat"><span>Spoilage risk</span><b>${row.spoilage_risk_score.toFixed(1)}%</b></div><div class="focus-stat"><span>Time to spoilage</span><b>${row.time_to_spoilage_hours.toFixed(1)}h</b></div><div class="focus-stat"><span>Arrival buffer</span><b>${row.recommended_shelf_life_buffer_hours.toFixed(1)}h</b></div></div>`;
+      }
+
+      function renderMarketExplorer() {
+        if (!currentDashboardData) return;
+        const selectedContainer = document.getElementById("market-container-filter").value;
+        const row = currentDashboardData.recommendations.find((recommendation) => recommendation.container_id === selectedContainer);
+        if (!row) return;
+        const primary = row.market_options.find((option) => option.option_type === "primary");
+        const best = row.market_options.find((option) => option.market === row.recommended_market);
+        document.getElementById("market-explorer-summary").innerHTML = `<b>${escapeHtml(row.container_id)}</b> has an estimated <b>${row.time_to_spoilage_hours.toFixed(1)} hours</b> before spoilage. ${escapeHtml(best.market)} is the selected option with a <b>${best.shelf_life_buffer_hours.toFixed(1)}-hour</b> arrival buffer, compared with <b>${primary.shelf_life_buffer_hours.toFixed(1)} hours</b> for ${escapeHtml(primary.market)}.`;
+        document.getElementById("market-option-table").innerHTML = row.market_options.map((option) => `<tr><td><b>${escapeHtml(option.market)}</b>${option.market === row.recommended_market ? " · Selected" : ""}</td><td>${escapeHtml(option.option_type)}</td><td>${option.distance_km.toFixed(0)} km</td><td>${option.travel_hours.toFixed(1)}h</td><td>${option.quality_at_arrival_pct.toFixed(1)}%</td><td>${option.time_to_spoilage_hours.toFixed(1)}h</td><td>${option.shelf_life_buffer_hours >= 0 ? "+" : ""}${option.shelf_life_buffer_hours.toFixed(1)}h</td><td>${feasibilityPill(option.market_feasibility)}</td><td>₹${option.recoverable_value_inr_per_kg.toFixed(2)}/kg</td></tr>`).join("");
       }
 
       function populateDashboard(data) {
@@ -295,8 +329,10 @@
         document.getElementById("refreshed-at").textContent = `Updated ${displayTime(data.generated_at)}`;
         drawChart(data.readings_by_container);
         populateCommodityFilter(data);
+        populateMarketContainerFilter(data);
         renderTopPriority(data);
         renderDecisionQueue();
+        renderMarketExplorer();
         document.getElementById("container-table").innerHTML = data.containers.map((row) => `<tr><td><b>${escapeHtml(row.container_id)}</b></td><td class="muted">${escapeHtml(row.route_id)}</td><td>${escapeHtml(row.commodity)}</td><td>${escapeHtml(row.destination_market)}</td><td>${row.temperature_c.toFixed(1)}°C</td><td>${row.humidity_pct.toFixed(1)}%</td><td class="muted">${displayTime(row.last_seen)}</td><td>${statusPill(row.status)}</td><td>${decisionPill(row.recommendation)} ${escapeHtml(row.recommended_market)}</td></tr>`).join("");
         document.getElementById("raw-table").innerHTML = data.raw_rows.map((row) => `<tr><td class="muted">${escapeHtml(row.event_id)}</td><td>${displayTime(row.event_ts)}</td><td><b>${escapeHtml(row.container_id)}</b></td><td class="muted">${escapeHtml(row.route_id)}</td><td>${row.temperature_c.toFixed(1)}°C</td><td>${row.humidity_pct.toFixed(1)}%</td><td>${row.vibration_g.toFixed(3)}g</td><td>${statusPill(row.status)}</td></tr>`).join("");
       }
@@ -322,6 +358,7 @@
       ["action-filter", "commodity-filter", "priority-filter"].forEach((id) => {
         document.getElementById(id).addEventListener("change", renderDecisionQueue);
       });
+      document.getElementById("market-container-filter").addEventListener("change", renderMarketExplorer);
       loadDashboard();
     </script>
   </body>

@@ -21,6 +21,7 @@ The Week 3 work focused on the following objectives:
 4. Calculate quality-adjusted recoverable value per kilogram.
 5. Recommend either `CONTINUE` or `REROUTE` based on the calculated financial advantage.
 6. Build an interactive dashboard that highlights the most urgent container and enables filtering of decisions.
+7. Validate that a selected market can be reached before the estimated remaining shelf life is exhausted.
 
 ## 3. Dataset Used
 
@@ -88,6 +89,17 @@ The interface classifies decisions as follows:
 | No reroute, but estimated spoilage risk is at least 35% | `MONITOR` and `CONTINUE` |
 | No reroute and estimated spoilage risk is below 35% | `STABLE` and `CONTINUE` |
 
+### Day 3 — Market Feasibility and Shelf-Life Buffer
+
+Day 3 added a feasibility safeguard to the market comparison. For every market option, the model now calculates the estimated time to spoilage and subtracts the projected travel time. The resulting shelf-life buffer determines whether an option is feasible:
+
+```text
+time to spoilage = quality now (%) × commodity shelf life / 100
+shelf-life buffer = time to spoilage − travel time
+```
+
+A market is labelled `FEASIBLE` only when the calculated buffer is at least two hours. The decision model ranks feasible options ahead of infeasible options before comparing projected value. The dashboard includes a Market Feasibility Explorer where a user can select a container and compare its primary and secondary market options by distance, travel time, quality at arrival, buffer, feasibility, and value.
+
 ## 5. Results
 
 The controlled Container A scenario produced the following Week 3 prototype output:
@@ -108,19 +120,20 @@ The other two containers remain on their planned routes because their primary ma
 | --- | --- |
 | Python analytics | `src/atmosync/analytics/spoilage_arbitrage.py` contains the rule-based exposure, quality, market-value, and recommendation calculations. |
 | dbt exposure model | `int_spoilage_exposure.sql` defines the Snowflake/dbt transformation for sensor exposure and shelf-life estimation. |
-| dbt recommendation model | `fct_spoilage_arbitrage.sql` compares market scenarios and generates recommendation and priority fields. |
+| dbt recommendation model | `fct_spoilage_arbitrage.sql` compares market scenarios and generates recommendation, priority, shelf-life buffer, and feasibility fields. |
 | Local user interface | `src/atmosync/dashboard/` serves the decision queue at `http://localhost:8000`. |
 | Reference data | Commodity rules and market options are maintained as versioned CSV seed files. |
 
 ## 7. Validation
 
-The project currently includes 12 automated tests. The Week 3 tests verify that:
+The project currently includes 13 automated tests. The Week 3 tests verify that:
 
 - stable sensor readings consume normal observation time but create no exposure penalty;
 - excess temperature and humidity reduce estimated shelf life;
 - Container A’s controlled drift results in `URGENT REROUTE` to Pune;
 - Container B remains on its primary route;
 - dashboard data ranks the urgent reroute first; and
+- an option whose travel time exceeds remaining shelf life is labelled `NOT_FEASIBLE`; and
 - dbt model definitions include exposure and market-decision logic.
 
 The local dashboard API and user-interface assets were also checked successfully. The required command is:

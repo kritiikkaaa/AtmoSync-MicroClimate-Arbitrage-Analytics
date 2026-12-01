@@ -5,8 +5,10 @@ from datetime import datetime, timedelta, timezone
 
 from atmosync.analytics.spoilage_arbitrage import (
     COMMODITY_RULES,
+    MarketOption,
     build_arbitrage_recommendation,
     calculate_spoilage_pressure,
+    evaluate_market_option,
 )
 from atmosync.simulation.sensor_simulator import CONTAINER_PROFILES, TelemetrySimulator
 
@@ -78,6 +80,23 @@ class SpoilageArbitrageTests(unittest.TestCase):
         self.assertEqual(result["recommended_market"], "Hyderabad")
         self.assertEqual(result["temperature_degree_hours"], 0.0)
         self.assertEqual(result["priority_status"], "STABLE")
+
+    def test_market_with_insufficient_shelf_life_buffer_is_not_feasible(self) -> None:
+        option = MarketOption(
+            "CONT-TEST",
+            "Distant Market",
+            "secondary",
+            travel_hours=70.0,
+            distance_km=2500.0,
+            market_price_inr_per_kg=250.0,
+            handling_cost_inr_per_kg=0.0,
+        )
+
+        result = evaluate_market_option(option, quality_now_pct=50.0, rule=COMMODITY_RULES["avocado"])
+
+        self.assertEqual(result["time_to_spoilage_hours"], 60.0)
+        self.assertEqual(result["shelf_life_buffer_hours"], -10.0)
+        self.assertEqual(result["market_feasibility"], "NOT_FEASIBLE")
 
 
 if __name__ == "__main__":

@@ -64,6 +64,10 @@ models:
         tests:
           - accepted_values:
               values: [URGENT, MONITOR, STABLE]
+      - name: recommended_market_feasibility
+        tests:
+          - accepted_values:
+              values: [FEASIBLE, NOT_FEASIBLE]
       - name: arbitrage_margin_inr_per_kg
         tests:
           - accepted_range: {min_value: -10000, max_value: 10000}

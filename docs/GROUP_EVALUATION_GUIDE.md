@@ -1,4 +1,4 @@
-# Group Evaluation Guide — Week 3, Day 2
+# Group Evaluation Guide — Week 3, Day 3
 
 Use this guide for the local evaluator demo. It works without Docker, Kafka, Snowflake, dbt, or a `.env` file.
 
@@ -23,7 +23,7 @@ make test
 Show this final result:
 
 ```text
-Ran 12 tests
+Ran 13 tests
 OK
 ```
 
@@ -96,8 +96,9 @@ Say: **“This validates the Kafka producer payload format without requiring an 
 | 5 | Decision Queue | “This compares estimated quality, remaining shelf life, exposure, value at the normal market, best market, margin, and action.” |
 | 6 | Action filter → `Reroute only` | “The analyst can isolate only shipments requiring action.” |
 | 7 | Commodity filter → `Avocado` | “The analyst can focus the decision queue on a commodity. I will now reset the filters.” |
-| 8 | `Show Day 2 model assumptions` | “The logic is transparent: sensor cadence, reroute threshold, and priority rule are visible instead of hidden inside a black-box model.” |
-| 9 | Route Health and Raw Telemetry tables | “These show the operational container view and the original event shape used by the pipeline.” |
+| 8 | `Show Day 3 model assumptions` | “The logic is transparent: sensor cadence, reroute threshold, priority rule, and shelf-life feasibility guard are visible instead of hidden inside a black-box model.” |
+| 9 | Market Feasibility Explorer | “This compares each market’s travel time against time to spoilage. A market needs a two-hour shelf-life buffer to be feasible.” |
+| 10 | Route Health and Raw Telemetry tables | “These show the operational container view and the original event shape used by the pipeline.” |
 
 ## Brief group introduction — four speakers
 
@@ -125,9 +126,11 @@ In Week 3 Day 1, we created an explainable spoilage-arbitrage model. It calculat
 
 For each market option, the model estimates quality at arrival, adjusts the market value for quality and handling cost, and compares the result with the original destination.”
 
-### Speaker 4 — Week 3 Day 2 interface and conclusion
+### Speaker 4 — Week 3 Day 2–3 interface and conclusion
 
 “In Week 3 Day 2, we converted the calculation into an at-risk decision interface. The dashboard ranks the highest-priority container first and provides action, commodity, and priority filters.
+
+In Week 3 Day 3, we added a market-feasibility safeguard. The system compares time to spoilage with travel time and only prefers markets that retain at least a two-hour shelf-life buffer.
 
 In this simulated example, Container A has a temperature and humidity drift. The model recommends rerouting it from Bengaluru to Pune because the shorter travel time protects more estimated value. The current estimated gain is shown as approximately INR 7.83 per kilogram.
 
@@ -152,5 +155,6 @@ Answer exactly:
 | Weeks 1–2 engineering/data model foundation | Connected Kafka → Snowflake proof using real credentials |
 | Week 3 Day 1 exposure, shelf-life, and market-value prototype | Assumption tuning with approved domain data |
 | Week 3 Day 2 decision queue, ranking, filters, and local UI | Connected Superset executive dashboard |
+| Week 3 Day 3 market-feasibility explorer and shelf-life buffer | Week 4 orchestration and alerts |
 | Automated unit tests and local dashboard | Week 4 orchestration and Slack/email alerts |
 
