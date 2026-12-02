@@ -53,5 +53,37 @@ document.getElementById("containerSearch").addEventListener("input", function ()
     });
 });
 </script>
+<script>
+const table = document.querySelector("table");
+const tableBody = table.querySelector("tbody");
+
+table.querySelectorAll("th").forEach(function (header, columnIndex) {
+    header.style.cursor = "pointer";
+    header.title = "Click to sort";
+
+    header.addEventListener("click", function () {
+        const ascending = header.dataset.sortDirection !== "asc";
+        const rows = Array.from(tableBody.querySelectorAll("tr"));
+
+        rows.sort(function (first, second) {
+            const firstText = first.cells[columnIndex].textContent.trim();
+            const secondText = second.cells[columnIndex].textContent.trim();
+
+            const firstNumber = Number(firstText.replace(/[₹,%]/g, "").replace(/,/g, ""));
+            const secondNumber = Number(secondText.replace(/[₹,%]/g, "").replace(/,/g, ""));
+
+            const comparison =
+                Number.isFinite(firstNumber) && Number.isFinite(secondNumber)
+                    ? firstNumber - secondNumber
+                    : firstText.localeCompare(secondText);
+
+            return ascending ? comparison : -comparison;
+        });
+
+        rows.forEach(function (row) { tableBody.appendChild(row); });
+        header.dataset.sortDirection = ascending ? "asc" : "desc";
+    });
+});
+</script>
 </body>
 </html>
