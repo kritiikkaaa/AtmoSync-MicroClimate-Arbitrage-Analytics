@@ -1,4 +1,4 @@
-# Local Dashboard — What to Show in the Week 3, Day 3 Review
+# Local Dashboard — What to Show in the Week 3, Day 4 Review
 
 ## Start it
 
@@ -24,13 +24,14 @@ No `.env`, Docker, Kafka, Snowflake, or dbt installation is required for this vi
 | Highest-priority decision | “The dashboard places the urgent Container A reroute first, so an analyst can act on the most time-sensitive shipment.” |
 | Filters | “The decision queue can be filtered by action, commodity, and priority. This lets a trader focus only on reroutes or only on one commodity.” |
 | Market feasibility explorer | “This compares time to spoilage against travel time. A market is feasible only if the shipment is expected to arrive with at least a two-hour shelf-life buffer.” |
+| Decision handoff | “The dashboard exports the full ranked decision queue as a CSV, so the analyst has a shareable and auditable record of the recommendation.” |
 | Route-health table | “The cleaned dataset groups container readings by route, commodity, destination, status, and model decision.” |
 | Raw telemetry table | “These are the fields that are sent as Kafka JSON and stored in Snowflake’s raw `VARIANT` payload in the connected pipeline.” |
 | Data-flow cards | “Week 1 builds simulator/Kafka/raw storage, Week 2 cleans and joins the data, and Week 3 converts sensor exposure into a feasible market action.” |
 
 ## Honest scope statement
 
-The page has a visible **Local simulated demo** label. It is a presentation interface for the completed Week 1–3 Day 3 code and is not presented as a live Superset/Snowflake connection. The actual Kafka, Snowflake, dbt, and Superset implementation files remain in the repository and the connected review steps are in `MID_PROJECT_REVIEW.md`.
+The page has a visible **Local simulated demo** label. It is a presentation interface for the completed Week 1–3 Day 4 code and is not presented as a live Superset/Snowflake connection. The actual Kafka, Snowflake, dbt, and Superset implementation files remain in the repository and the connected review steps are in `MID_PROJECT_REVIEW.md`.
 
 ## Suggested two-minute demo
 
@@ -40,6 +41,7 @@ The page has a visible **Local simulated demo** label. It is a presentation inte
 4. Show the Highest-Priority Decision: it recommends rerouting Container A to Pune.
 5. Filter the queue to **Reroute only**, then reset it.
 6. Show the Market Feasibility Explorer and compare travel time with shelf-life buffer for Container A.
-7. Show the Route Health table and Raw Telemetry Events table.
-8. Finish: “The rest of Week 3 will validate these assumptions in Snowflake/Superset. Week 4 will automate scheduled dbt runs and alerts.”
+7. Click **Download decision report (CSV)** and explain the report fields.
+8. Show the Route Health table and Raw Telemetry Events table.
+9. Finish: “The rest of Week 3 will validate these assumptions in Snowflake/Superset. Week 4 will automate scheduled dbt runs and alerts.”
 

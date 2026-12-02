@@ -6,7 +6,12 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from atmosync.dashboard.server import create_dashboard_snapshot
+from atmosync.dashboard.server import (
+    DECISION_REPORT_FIELDS,
+    create_dashboard_snapshot,
+    create_decision_report_csv,
+    create_decision_report_rows,
+)
 from atmosync.streaming.kafka_producer import publish
 
 
@@ -57,6 +62,18 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(snapshot["recommendations"][0]["recommendation"], "REROUTE")
         self.assertEqual(snapshot["top_priority"]["priority_status"], "URGENT")
         self.assertEqual(snapshot["top_priority"]["recommended_market_feasibility"], "FEASIBLE")
+
+    def test_decision_report_includes_ranked_auditable_fields(self) -> None:
+        snapshot = create_dashboard_snapshot(event_count=45)
+        rows = create_decision_report_rows(snapshot)
+        report = create_decision_report_csv(snapshot)
+
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[0]["priority_rank"], 1)
+        self.assertEqual(rows[0]["recommendation"], "REROUTE")
+        self.assertEqual(rows[0]["recommended_market_feasibility"], "FEASIBLE")
+        self.assertEqual(report.splitlines()[0].split(","), list(DECISION_REPORT_FIELDS))
+        self.assertIn("CONT-A-AVO-001", report)
 
 
 if __name__ == "__main__":

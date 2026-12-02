@@ -9,6 +9,8 @@ presentation layer for the implemented Week 1–3 Day 3 data contract.
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -26,6 +28,25 @@ from atmosync.simulation.sensor_simulator import (
 
 WEB_DIRECTORY = Path(__file__).with_name("web")
 DEFAULT_EVENT_COUNT = 135
+DECISION_REPORT_FIELDS = (
+    "generated_at",
+    "priority_rank",
+    "container_id",
+    "commodity",
+    "quality_now_pct",
+    "remaining_shelf_life_hours",
+    "spoilage_risk_score",
+    "primary_market",
+    "primary_value_inr_per_kg",
+    "recommended_market",
+    "recommended_market_feasibility",
+    "recommended_shelf_life_buffer_hours",
+    "recommended_value_inr_per_kg",
+    "arbitrage_margin_inr_per_kg",
+    "recommendation",
+    "priority_status",
+    "reason",
+)
 
 
 def _temperature_status(temperature_c: float) -> str:
@@ -146,6 +167,35 @@ def create_dashboard_snapshot(event_count: int = DEFAULT_EVENT_COUNT) -> dict[st
     }
 
 
+def create_decision_report_rows(snapshot: dict[str, object]) -> list[dict[str, object]]:
+    """Create a portable, auditable analyst handoff from a dashboard snapshot."""
+
+    generated_at = snapshot["generated_at"]
+    recommendations = snapshot["recommendations"]
+    assert isinstance(recommendations, list)
+    return [
+        {
+            "generated_at": generated_at,
+            **{
+                field: recommendation[field]
+                for field in DECISION_REPORT_FIELDS
+                if field != "generated_at"
+            },
+        }
+        for recommendation in recommendations
+    ]
+
+
+def create_decision_report_csv(snapshot: dict[str, object]) -> str:
+    """Serialize the current ranked decisions as a standard CSV download."""
+
+    output = io.StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=DECISION_REPORT_FIELDS)
+    writer.writeheader()
+    writer.writerows(create_decision_report_rows(snapshot))
+    return output.getvalue()
+
+
 class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
     """Serve dashboard assets and a fresh synthetic telemetry snapshot endpoint."""
 
@@ -158,6 +208,16 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             payload = json.dumps(create_dashboard_snapshot(), separators=(",", ":")).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+        if request_path == "/api/decision-report.csv":
+            payload = create_decision_report_csv(create_dashboard_snapshot()).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", "attachment; filename=atmosync-decision-report.csv")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()

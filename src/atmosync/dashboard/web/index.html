@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AtmoSync | Week 3 Day 3 Analytics Dashboard</title>
+    <title>AtmoSync | Week 3 Day 4 Analytics Dashboard</title>
     <style>
       :root {
         --ink: #eaf0ff;
@@ -68,6 +68,11 @@
       .focus-stat { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .34); }
       .focus-stat span { display: block; color: var(--muted); font-size: 11px; }
       .focus-stat b { display: block; margin-top: 5px; font-size: 17px; }
+      .handoff { margin: 0 0 18px; }
+      .handoff-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(230px, .7fr); gap: 16px; align-items: center; }
+      .handoff-note { margin: 0; color: #d6e2f4; line-height: 1.55; font-size: 14px; }
+      .download { width: 100%; border: 1px solid rgba(86, 224, 222, .6); border-radius: 10px; padding: 13px 15px; color: #052328; cursor: pointer; background: linear-gradient(135deg, var(--cyan), #9bc4ff); font-weight: 800; }
+      .download:hover { filter: brightness(1.07); }
       .notice {
         display: flex; gap: 10px; margin: 0 0 22px; padding: 12px 14px; border-left: 3px solid var(--amber);
         color: #e4e9f8; background: rgba(255, 201, 105, .09); border-radius: 0 8px 8px 0; font-size: 14px;
@@ -98,7 +103,7 @@
       .risk { color: #ffe0e7; background: rgba(255, 113, 140, .16); }
       .monitor { color: #ffebbc; background: rgba(255, 201, 105, .16); }
       .cold { color: #d7e1ff; background: rgba(129, 167, 255, .16); }
-      .pipeline { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 12px 0 18px; }
+      .pipeline { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 12px 0 18px; }
       .pipeline-step { position: relative; padding: 13px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .3); }
       .pipeline-step:not(:last-child)::after { content: "→"; position: absolute; right: -9px; top: 14px; color: var(--cyan); z-index: 1; }
       .pipeline-step b { display: block; font-size: 12px; }
@@ -132,6 +137,7 @@
         .pipeline-step:nth-child(2)::after { display: none; }
         .hero { align-items: flex-start; flex-direction: column; }
         .focus-card { grid-template-columns: 1fr; }
+        .handoff-grid { grid-template-columns: 1fr; }
         .assumptions { grid-template-columns: 1fr; }
       }
       @media (max-width: 520px) { .topbar { padding: 0 5vw; } .tag { display: none; } main { width: min(94vw, 1280px); } }
@@ -146,14 +152,18 @@
       <section class="hero">
         <div>
           <p class="eyebrow">Infotact Solutions · Data Analytics</p>
-          <h1>Choose a market the shipment can still reach.</h1>
-          <p class="subhead">Week 3, Day 3 adds a shelf-life feasibility check to the decision queue, showing whether each market option can be reached with a safe time buffer.</p>
+          <h1>Turn a decision into an analyst-ready handoff.</h1>
+          <p class="subhead">Week 3, Day 4 completes the local workflow with a shareable decision report that preserves the ranking, quality, feasibility, value margin, and recommendation reason.</p>
         </div>
         <button class="refresh" type="button" onclick="loadDashboard()">↻ Refresh demo</button>
       </section>
-      <div class="notice"><strong>Day 3 scope:</strong><span>This local demo uses simulated telemetry and transparent prototype assumptions. A market is preferred only if the shipment retains at least a two-hour shelf-life buffer after projected travel.</span></div>
+      <div class="notice"><strong>Day 4 scope:</strong><span>This local demo uses simulated telemetry and transparent prototype assumptions. The exported report is an auditable handoff for analyst review, not an automatic execution instruction.</span></div>
       <div id="error"></div>
       <section id="top-priority" class="focus-card" aria-live="polite"></section>
+      <section class="panel handoff">
+        <div class="panel-title"><h2>Decision handoff</h2><span class="status stable">Export-ready</span></div>
+        <div class="handoff-grid"><p id="decision-brief" class="handoff-note"></p><button class="download" type="button" onclick="downloadDecisionReport()">Download decision report (CSV)</button></div>
+      </section>
       <section class="metrics" aria-label="Dashboard metrics">
         <article class="metric ok"><span>Telemetry readings</span><strong id="metric-readings">—</strong><small>Validated 15-minute sensor events</small></article>
         <article class="metric alert"><span>At-risk readings</span><strong id="metric-risk-events">—</strong><small>Temperature above the commodity threshold</small></article>
@@ -190,7 +200,7 @@
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Quality now</th><th>Remaining shelf life</th><th>Temperature exposure</th><th>Primary market value</th><th>Best market</th><th>Best value</th><th>Margin</th><th>Action</th></tr></thead><tbody id="recommendation-table"></tbody></table></div>
         <details>
-          <summary>Show Day 3 model assumptions</summary>
+          <summary>Show Day 4 model assumptions</summary>
           <div class="assumptions">
             <div class="assumption"><b>Sensor cadence</b>Each mock event represents a 15-minute sensor interval. The model aggregates temperature and humidity above each commodity’s configured limit.</div>
             <div class="assumption"><b>Decision threshold</b>A secondary market is marked <em>REROUTE</em> only when it improves projected recoverable value by at least ₹3/kg.</div>
@@ -210,7 +220,7 @@
         <div class="table-wrap"><table><thead><tr><th>Market</th><th>Route type</th><th>Distance</th><th>Travel time</th><th>Quality at arrival</th><th>Time to spoilage</th><th>Shelf-life buffer</th><th>Feasibility</th><th>Value</th></tr></thead><tbody id="market-option-table"></tbody></table></div>
       </section>
       <section class="panel">
-        <div class="panel-title"><h2>Week 1–3 Day 3 data flow</h2><span id="refreshed-at" class="caption"></span></div>
+        <div class="panel-title"><h2>Week 1–3 Day 4 data flow</h2><span id="refreshed-at" class="caption"></span></div>
         <div class="pipeline" aria-label="AtmoSync pipeline architecture">
           <div class="pipeline-step"><b>1 · IoT simulator</b><span>Generates sensor JSON</span></div>
           <div class="pipeline-step"><b>2 · Kafka</b><span>Streaming topic adapter</span></div>
@@ -218,6 +228,7 @@
           <div class="pipeline-step"><b>4 · Spoilage model</b><span>Exposure → quality estimate</span></div>
           <div class="pipeline-step"><b>5 · Market comparison</b><span>Continue or reroute</span></div>
           <div class="pipeline-step"><b>6 · Feasibility guard</b><span>Time-to-spoilage vs travel</span></div>
+          <div class="pipeline-step"><b>7 · Analyst handoff</b><span>Auditable CSV decision report</span></div>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Route</th><th>Commodity</th><th>Destination</th><th>Temperature</th><th>Humidity</th><th>Last seen</th><th>Sensor status</th><th>Decision</th></tr></thead><tbody id="container-table"></tbody></table></div>
       </section>
@@ -226,7 +237,7 @@
         <p class="caption">The columns mirror the raw event fields that the Week 1 Snowflake loader persists before dbt transforms them.</p>
         <div class="table-wrap"><table><thead><tr><th>Event ID</th><th>Timestamp</th><th>Container</th><th>Route</th><th>Temperature</th><th>Humidity</th><th>Vibration</th><th>Status</th></tr></thead><tbody id="raw-table"></tbody></table></div>
       </section>
-      <p class="footer">AtmoSync · Week 3 Day 3 implementation · Local presentation mode</p>
+      <p class="footer">AtmoSync · Week 3 Day 4 implementation · Local presentation mode</p>
     </main>
     <script>
       const colors = ["#56e0de", "#81a7ff", "#ffc969"];
@@ -309,6 +320,13 @@
         document.getElementById("top-priority").innerHTML = `<div><div class="focus-kicker">Highest-priority decision · ${priorityPill(row.priority_status)}</div><h2>${escapeHtml(row.container_id)} → ${escapeHtml(row.recommended_market)}</h2><p class="focus-copy">${escapeHtml(row.reason)} The recommended route improves projected recoverable value by <b>₹${row.arbitrage_margin_inr_per_kg.toFixed(2)}/kg</b> compared with ${escapeHtml(row.primary_market)}.</p></div><div class="focus-stats"><div class="focus-stat"><span>Action</span><b>${escapeHtml(row.recommendation)}</b></div><div class="focus-stat"><span>Spoilage risk</span><b>${row.spoilage_risk_score.toFixed(1)}%</b></div><div class="focus-stat"><span>Time to spoilage</span><b>${row.time_to_spoilage_hours.toFixed(1)}h</b></div><div class="focus-stat"><span>Arrival buffer</span><b>${row.recommended_shelf_life_buffer_hours.toFixed(1)}h</b></div></div>`;
       }
 
+      function renderDecisionBrief(data) {
+        const urgent = data.recommendations.filter((row) => row.priority_status === "URGENT");
+        const top = data.top_priority;
+        const urgentLabel = urgent.length === 1 ? "1 urgent action" : `${urgent.length} urgent actions`;
+        document.getElementById("decision-brief").innerHTML = `<b>${urgentLabel}:</b> ${escapeHtml(top.container_id)} is recommended for <b>${escapeHtml(top.recommendation)}</b> to ${escapeHtml(top.recommended_market)}. The CSV includes the ranked decision queue, modelled quality, shelf-life buffer, feasibility, value margin, priority, and reason for all ${data.container_count} containers.`;
+      }
+
       function renderMarketExplorer() {
         if (!currentDashboardData) return;
         const selectedContainer = document.getElementById("market-container-filter").value;
@@ -331,6 +349,7 @@
         populateCommodityFilter(data);
         populateMarketContainerFilter(data);
         renderTopPriority(data);
+        renderDecisionBrief(data);
         renderDecisionQueue();
         renderMarketExplorer();
         document.getElementById("container-table").innerHTML = data.containers.map((row) => `<tr><td><b>${escapeHtml(row.container_id)}</b></td><td class="muted">${escapeHtml(row.route_id)}</td><td>${escapeHtml(row.commodity)}</td><td>${escapeHtml(row.destination_market)}</td><td>${row.temperature_c.toFixed(1)}°C</td><td>${row.humidity_pct.toFixed(1)}%</td><td class="muted">${displayTime(row.last_seen)}</td><td>${statusPill(row.status)}</td><td>${decisionPill(row.recommendation)} ${escapeHtml(row.recommended_market)}</td></tr>`).join("");
@@ -354,6 +373,14 @@
         document.getElementById("commodity-filter").value = "ALL";
         document.getElementById("priority-filter").value = "ALL";
         renderDecisionQueue();
+      }
+      function downloadDecisionReport() {
+        const link = document.createElement("a");
+        link.href = "/api/decision-report.csv";
+        link.download = "atmosync-decision-report.csv";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
       }
       ["action-filter", "commodity-filter", "priority-filter"].forEach((id) => {
         document.getElementById(id).addEventListener("change", renderDecisionQueue);

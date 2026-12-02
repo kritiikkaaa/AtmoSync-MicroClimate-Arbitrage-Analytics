@@ -100,6 +100,10 @@ shelf-life buffer = time to spoilage − travel time
 
 A market is labelled `FEASIBLE` only when the calculated buffer is at least two hours. The decision model ranks feasible options ahead of infeasible options before comparing projected value. The dashboard includes a Market Feasibility Explorer where a user can select a container and compare its primary and secondary market options by distance, travel time, quality at arrival, buffer, feasibility, and value.
 
+### Day 4 — Decision Report and Analyst Handoff
+
+Day 4 added an export-ready decision handoff. The dashboard now provides a downloadable CSV report of the current ranked container decisions. The report captures the generated timestamp, priority rank, container, commodity, estimated quality, remaining shelf life, risk, primary and recommended market, feasibility, shelf-life buffer, value margin, action, priority, and recommendation reason. This creates an auditable record that can be shared with an operations or trading reviewer after the dashboard analysis.
+
 ## 5. Results
 
 The controlled Container A scenario produced the following Week 3 prototype output:
@@ -134,6 +138,7 @@ The project currently includes 13 automated tests. The Week 3 tests verify that:
 - Container B remains on its primary route;
 - dashboard data ranks the urgent reroute first; and
 - an option whose travel time exceeds remaining shelf life is labelled `NOT_FEASIBLE`; and
+- the decision report includes all ranked recommendations and key audit fields; and
 - dbt model definitions include exposure and market-decision logic.
 
 The local dashboard API and user-interface assets were also checked successfully. The required command is:
