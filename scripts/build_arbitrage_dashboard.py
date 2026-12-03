@@ -11,7 +11,19 @@ INPUT_FILE = (
 OUTPUT_FILE = (
     PROJECT_ROOT / "reports" / "charts" / "arbitrage_dashboard.html"
 )
+VALIDATED_FILE = (
+    PROJECT_ROOT / "data" / "processed" / "validated_sensor_readings.csv"
+)
+REJECTED_FILE = (
+    PROJECT_ROOT / "data" / "processed" / "rejected_sensor_readings.csv"
+)
 
+def count_csv_rows(path):
+    with path.open("r", newline="", encoding="utf-8") as file:
+        return sum(1 for _ in csv.DictReader(file))
+
+valid_readings = count_csv_rows(VALIDATED_FILE)
+rejected_readings = count_csv_rows(REJECTED_FILE)
 with INPUT_FILE.open("r", newline="", encoding="utf-8") as file:
     recommendations = list(csv.DictReader(file))
 
@@ -101,6 +113,8 @@ th {{ color:#54d6b1; }}
   <div class="card"><span>High demo-risk containers</span><strong>{high_risk_count}</strong></div>
   <div class="card"><span>Total estimated uplift</span><strong>₹{total_uplift:,.0f}</strong></div>
   <div class="card"><span>Sensor events</span><strong>{total_events:,}</strong></div>
+  <div class="card"><span>Valid readings</span><strong>{valid_readings:,}</strong></div>
+  <div class="card"><span>Rejected readings</span><strong>{rejected_readings:,}</strong></div>
   <div class="card"><span>Weighted avg temperature</span><strong>{avg_temperature:.2f} °C</strong></div>
   <div class="card"><span>Weighted avg humidity</span><strong>{avg_humidity:.2f}%</strong></div>
 </div>
@@ -160,8 +174,5 @@ table.querySelectorAll("th").forEach(function (header, columnIndex) {{
 """
 
 OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-RISK_THRESHOLD_PCT = float(
-    os.environ.get("ATMOSYNC_RISK_THRESHOLD_PCT", "50")
-)
 OUTPUT_FILE.write_text(page, encoding="utf-8")
 print(f"Dashboard saved: {OUTPUT_FILE}")
