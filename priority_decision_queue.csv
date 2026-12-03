@@ -1,0 +1,4 @@
+priority,container_id,commodity,action,recommended_market,spoilage_risk_pct,quality_now_pct,time_saved_hrs,value_protected_inr_kg
+URGENT,CONT-A-AVO-001,Avocado,REROUTE,Pune,62.7,45.5,14.0,59.63
+MEDIUM,CONT-C-MNG-003,Mango,MONITOR CLOSELY,Delhi,37.9,67.0,0.0,25.37
+LOW,CONT-B-AVO-002,Avocado,CONTINUE ROUTE,Bengaluru,0.0,100.0,0.0,0.0
