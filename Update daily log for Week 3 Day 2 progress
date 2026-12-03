@@ -1,0 +1,4 @@
+### Week 3 - Day 2 Update
+- Reviewed exploratory data analysis outputs and microclimate patterns in `src/` and `weather_insights.py`.
+- Validated data cleaning steps and checked feature relationships for arbitrage insights.
+- **Next Steps:** Refine anomaly/arbitrage threshold logic and prepare summary metrics.
