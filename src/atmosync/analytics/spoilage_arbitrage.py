@@ -194,16 +194,21 @@ def build_arbitrage_recommendation(
     feasible_options = [
         option for option in evaluated_options if option["market_feasibility"] == "FEASIBLE"
     ]
+    no_feasible_market = not feasible_options
     best = max(
         feasible_options or evaluated_options,
         key=lambda option: float(option["recoverable_value_inr_per_kg"]),
     )
     arbitrage_margin = float(best["recoverable_value_inr_per_kg"]) - float(primary["recoverable_value_inr_per_kg"])
-    should_reroute = best["option_type"] == "secondary" and arbitrage_margin >= reroute_minimum_gain_inr_per_kg
+    should_reroute = (
+        not no_feasible_market
+        and best["option_type"] == "secondary"
+        and arbitrage_margin >= reroute_minimum_gain_inr_per_kg
+    )
     spoilage_risk_score = max(0.0, min(100.0, 100.0 - float(spoilage["quality_now_pct"])))
     priority_status = (
         "URGENT"
-        if should_reroute
+        if no_feasible_market or should_reroute
         else "MONITOR"
         if spoilage_risk_score >= 35.0
         else "STABLE"
@@ -221,11 +226,15 @@ def build_arbitrage_recommendation(
         "recommended_shelf_life_buffer_hours": best["shelf_life_buffer_hours"],
         "recommended_value_inr_per_kg": best["recoverable_value_inr_per_kg"],
         "arbitrage_margin_inr_per_kg": round(arbitrage_margin, 2),
-        "recommendation": "REROUTE" if should_reroute else "CONTINUE",
+        "recommendation": (
+            "ESCALATE" if no_feasible_market else "REROUTE" if should_reroute else "CONTINUE"
+        ),
         "spoilage_risk_score": round(spoilage_risk_score, 2),
         "priority_status": priority_status,
         "reason": (
-            "Secondary market protects more estimated value after quality and handling costs."
+            "No configured market can meet the two-hour shelf-life buffer; escalate for manual intervention."
+            if no_feasible_market
+            else "Secondary market protects more estimated value after quality and handling costs."
             if should_reroute
             else "Primary market remains the best estimated value under the Day 1 assumptions."
         ),

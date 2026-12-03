@@ -75,6 +75,32 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(report.splitlines()[0].split(","), list(DECISION_REPORT_FIELDS))
         self.assertIn("CONT-A-AVO-001", report)
 
+    def test_temperature_stress_scenario_increases_risk_without_mutating_baseline(self) -> None:
+        baseline = create_dashboard_snapshot()
+        stressed = create_dashboard_snapshot(temperature_offset_c=4.0)
+
+        baseline_b = next(
+            row for row in baseline["recommendations"] if row["container_id"] == "CONT-B-AVO-002"
+        )
+        stressed_b = next(
+            row for row in stressed["recommendations"] if row["container_id"] == "CONT-B-AVO-002"
+        )
+        stressed_a = next(
+            row for row in stressed["recommendations"] if row["container_id"] == "CONT-A-AVO-001"
+        )
+        self.assertEqual(baseline["scenario"]["temperature_offset_c"], 0.0)
+        self.assertEqual(stressed["scenario"]["temperature_offset_c"], 4.0)
+        self.assertGreater(stressed["at_risk_events"], baseline["at_risk_events"])
+        self.assertGreater(stressed_b["temperature_degree_hours"], baseline_b["temperature_degree_hours"])
+        self.assertEqual(stressed_a["recommendation"], "ESCALATE")
+        self.assertEqual(stressed_a["recommended_market_feasibility"], "NOT_FEASIBLE")
+        report_rows = list(csv.DictReader(io.StringIO(create_decision_report_csv(stressed))))
+        self.assertTrue(all(row["temperature_offset_c"] == "4.0" for row in report_rows))
+
+    def test_temperature_stress_scenario_rejects_unsafe_offset(self) -> None:
+        with self.assertRaises(ValueError):
+            create_dashboard_snapshot(temperature_offset_c=6.0)
+
 
 if __name__ == "__main__":
     unittest.main()

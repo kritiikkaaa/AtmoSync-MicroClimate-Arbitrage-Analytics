@@ -1,7 +1,8 @@
 {{ config(materialized='view') }}
 
--- Week 3 Day 3: feasible markets (at least a two-hour shelf-life buffer) are
--- preferred before values are compared. A reroute needs a >= INR 3/kg gain.
+-- Week 3 Day 5: feasible markets (at least a two-hour shelf-life buffer) are
+-- preferred before values are compared. If none is feasible, escalate rather
+-- than presenting an unsafe route as a continue decision.
 with exposure as (
     select * from {{ ref('int_spoilage_exposure') }}
 ),
@@ -67,7 +68,9 @@ ranked_options as (
                 case when market_feasibility = 'FEASIBLE' then 1 else 0 end desc,
                 recoverable_value_inr_per_kg desc,
                 travel_hours asc
-        ) as value_rank
+        ) as value_rank,
+        max(case when market_feasibility = 'FEASIBLE' then 1 else 0 end)
+            over (partition by container_id) as has_feasible_market
     from valued_scenarios
 )
 
@@ -99,12 +102,14 @@ select
     ) as arbitrage_margin_inr_per_kg,
     round(100 - ranked.quality_now_pct, 2) as spoilage_risk_score,
     case
+        when ranked.has_feasible_market = 0 then 'ESCALATE'
         when ranked.option_type = 'secondary'
             and ranked.recoverable_value_inr_per_kg - primary_options.primary_value_inr_per_kg >= 3
             then 'REROUTE'
         else 'CONTINUE'
     end as recommendation,
     case
+        when ranked.has_feasible_market = 0 then 'URGENT'
         when ranked.option_type = 'secondary'
             and ranked.recoverable_value_inr_per_kg - primary_options.primary_value_inr_per_kg >= 3
             then 'URGENT'
@@ -112,6 +117,8 @@ select
         else 'STABLE'
     end as priority_status,
     case
+        when ranked.has_feasible_market = 0
+            then 'No configured market can meet the two-hour shelf-life buffer; escalate for manual intervention.'
         when ranked.option_type = 'secondary'
             and ranked.recoverable_value_inr_per_kg - primary_options.primary_value_inr_per_kg >= 3
             then 'Secondary market protects more estimated value after quality and handling costs.'

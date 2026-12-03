@@ -23,7 +23,7 @@ The intended operational story is a commodities trader monitoring a container. W
 
 ## Required technology modules
 
-The project brief calls for Apache Kafka for streaming ingestion, Snowflake for raw streams and commodity-price history, dbt for SQL ELT models, and Apache Superset for live business intelligence. This repository implements Weeks 1–2 and the first day of Week 3:
+The project brief calls for Apache Kafka for streaming ingestion, Snowflake for raw streams and commodity-price history, dbt for SQL ELT models, and Apache Superset for live business intelligence. This repository implements Weeks 1–2 and the first five days of Week 3:
 
 | Delivery period | Included work |
 | --- | --- |
@@ -33,6 +33,7 @@ The project brief calls for Apache Kafka for streaming ingestion, Snowflake for 
 | Week 3, Day 2 | Core arbitrage UI: ranked at-risk decision queue, priority status, action/commodity/priority filters, and visible reroute details. See `docs/WEEK_3_DAY_2.md`. |
 | Week 3, Day 3 | Time-to-spoilage versus travel-time feasibility check, shelf-life buffer, feasible-market safeguard, and interactive market-option explorer. See `docs/WEEK_3_DAY_3.md`. |
 | Week 3, Day 4 | Decision-handoff panel and downloadable, auditable CSV report for the ranked recommendations. See `docs/WEEK_3_DAY_4.md`. |
+| Week 3, Day 5 | Bounded +0°C to +5°C local temperature stress test that recomputes simulated risk, shelf life, recommendations, and the matching CSV report. See `docs/WEEK_3_DAY_5.md`. |
 | Remainder of Week 3 — not implemented | Validate model assumptions with approved data and build the connected executive arbitrage dashboard in Superset. |
 | Week 4 — not implemented | Scheduled dbt orchestration, Snowflake optimization, and Slack/email alerts. |
 
@@ -61,4 +62,4 @@ Container A has a controlled simulated temperature/humidity drift. It is intenti
 
 ## Deliverables required by the assignment
 
-The assignment letter requires source code where applicable, project documentation/report, a presentation, model evaluation results where applicable, and a final demonstration where applicable. This Week 1–3 Day 4 repository supplies the source, documentation, test evidence structure, and review material. A final presentation/demonstration can be prepared after the remaining Week 3–4 features and a connected Snowflake/Superset environment are complete.
+The assignment letter requires source code where applicable, project documentation/report, a presentation, model evaluation results where applicable, and a final demonstration where applicable. This Week 1–3 Day 5 repository supplies the source, documentation, test evidence structure, and review material. A final presentation/demonstration can be prepared after the remaining Week 3–4 features and a connected Snowflake/Superset environment are complete.

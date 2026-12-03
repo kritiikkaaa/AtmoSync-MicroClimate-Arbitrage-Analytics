@@ -3,7 +3,7 @@
 This browser view uses the project's deterministic simulator so it is useful in
 a classroom/demo setting without Kafka, Snowflake, or Superset credentials. It
 does not replace the documented Superset integration; it is an honest local
-presentation layer for the implemented Week 1–3 Day 3 data contract.
+presentation layer for the implemented Week 1–3 Day 5 data contract.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from atmosync.analytics.spoilage_arbitrage import build_arbitrage_recommendation
 from atmosync.simulation.sensor_simulator import (
@@ -28,8 +28,10 @@ from atmosync.simulation.sensor_simulator import (
 
 WEB_DIRECTORY = Path(__file__).with_name("web")
 DEFAULT_EVENT_COUNT = 135
+MAX_SCENARIO_TEMPERATURE_OFFSET_C = 5.0
 DECISION_REPORT_FIELDS = (
     "generated_at",
+    "temperature_offset_c",
     "priority_rank",
     "container_id",
     "commodity",
@@ -57,16 +59,32 @@ def _temperature_status(temperature_c: float) -> str:
     return "Stable"
 
 
-def create_dashboard_snapshot(event_count: int = DEFAULT_EVENT_COUNT) -> dict[str, object]:
-    """Create browser-ready telemetry, health, and Day 3 feasibility data."""
+def create_dashboard_snapshot(
+    event_count: int = DEFAULT_EVENT_COUNT, temperature_offset_c: float = 0.0
+) -> dict[str, object]:
+    """Create browser-ready telemetry, health, and Day 5 scenario data."""
 
     if event_count < len(CONTAINER_PROFILES):
         raise ValueError("event_count must include at least one reading per container")
+    if not 0.0 <= temperature_offset_c <= MAX_SCENARIO_TEMPERATURE_OFFSET_C:
+        raise ValueError(
+            f"temperature_offset_c must be between 0 and {MAX_SCENARIO_TEMPERATURE_OFFSET_C}"
+        )
 
     start_time = datetime.now(timezone.utc) - timedelta(
         minutes=(event_count - 1) * EVENT_INTERVAL_MINUTES
     )
-    events = list(TelemetrySimulator(seed=42, start_time=start_time).events(event_count))
+    baseline_events = list(TelemetrySimulator(seed=42, start_time=start_time).events(event_count))
+    events: list[dict[str, object]] = []
+    for baseline_event in baseline_events:
+        telemetry = baseline_event["telemetry"]
+        assert isinstance(telemetry, dict)
+        adjusted_telemetry = dict(telemetry)
+        adjusted_telemetry["temperature_c"] = round(
+            float(adjusted_telemetry["temperature_c"]) + temperature_offset_c,
+            2,
+        )
+        events.append({**baseline_event, "telemetry": adjusted_telemetry})
     readings_by_container: dict[str, list[dict[str, object]]] = defaultdict(list)
     latest_by_container: dict[str, dict[str, object]] = {}
     raw_rows: list[dict[str, object]] = []
@@ -142,13 +160,24 @@ def create_dashboard_snapshot(event_count: int = DEFAULT_EVENT_COUNT) -> dict[st
         recommendation["priority_rank"] = rank
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "mode": "Local review demo — simulated telemetry and Week 3 Day 3 feasibility model",
+        "mode": "Local review demo — simulated telemetry and Week 3 Day 5 stress-test model",
+        "scenario": {
+            "temperature_offset_c": round(temperature_offset_c, 1),
+            "label": (
+                "Baseline scenario"
+                if temperature_offset_c == 0
+                else f"Stress test: +{temperature_offset_c:.1f}°C applied to all simulated readings"
+            ),
+        },
         "total_readings": len(events),
         "container_count": len(CONTAINER_PROFILES),
         "at_risk_events": len(at_risk_events),
         "at_risk_containers": sum(1 for row in containers if row["status"] == "At risk"),
         "reroute_recommendations": sum(
             1 for recommendation in recommendations if recommendation["recommendation"] == "REROUTE"
+        ),
+        "urgent_decisions": sum(
+            1 for recommendation in recommendations if recommendation["priority_status"] == "URGENT"
         ),
         "value_protected_inr_per_kg": round(
             sum(
@@ -172,14 +201,17 @@ def create_decision_report_rows(snapshot: dict[str, object]) -> list[dict[str, o
 
     generated_at = snapshot["generated_at"]
     recommendations = snapshot["recommendations"]
+    scenario = snapshot["scenario"]
     assert isinstance(recommendations, list)
+    assert isinstance(scenario, dict)
     return [
         {
             "generated_at": generated_at,
+            "temperature_offset_c": scenario["temperature_offset_c"],
             **{
                 field: recommendation[field]
                 for field in DECISION_REPORT_FIELDS
-                if field != "generated_at"
+                if field not in {"generated_at", "temperature_offset_c"}
             },
         }
         for recommendation in recommendations
@@ -203,9 +235,19 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(WEB_DIRECTORY), **kwargs)
 
     def do_GET(self) -> None:  # noqa: N802
-        request_path = urlparse(self.path).path
+        request = urlparse(self.path)
+        request_path = request.path
+        if request_path in {"/api/dashboard", "/api/decision-report.csv"}:
+            try:
+                temperature_offset_c = float(
+                    parse_qs(request.query).get("temperature_offset", ["0"])[0]
+                )
+                snapshot = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
+            except ValueError as exc:
+                self.send_error(HTTPStatus.BAD_REQUEST, str(exc))
+                return
         if request_path == "/api/dashboard":
-            payload = json.dumps(create_dashboard_snapshot(), separators=(",", ":")).encode("utf-8")
+            payload = json.dumps(snapshot, separators=(",", ":")).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
@@ -214,7 +256,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.wfile.write(payload)
             return
         if request_path == "/api/decision-report.csv":
-            payload = create_decision_report_csv(create_dashboard_snapshot()).encode("utf-8")
+            payload = create_decision_report_csv(snapshot).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/csv; charset=utf-8")
             self.send_header("Content-Disposition", "attachment; filename=atmosync-decision-report.csv")
@@ -231,7 +273,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 local review dashboard.")
+    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 Day 5 local review dashboard.")
     parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=8000, help="Local port to use (default: 8000).")
     return parser

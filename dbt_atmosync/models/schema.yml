@@ -52,14 +52,14 @@ models:
           - accepted_range: {min_value: 0, max_value: 1000}
 
   - name: fct_spoilage_arbitrage
-    description: Week 3 Day 1 quality-adjusted market comparison and recommendation.
+    description: Week 3 Day 5 quality-adjusted market comparison, feasibility safeguard, and recommendation.
     columns:
       - name: container_id
         tests: [not_null, unique]
       - name: recommendation
         tests:
           - accepted_values:
-              values: [REROUTE, CONTINUE]
+              values: [REROUTE, CONTINUE, ESCALATE]
       - name: priority_status
         tests:
           - accepted_values:

@@ -1,8 +1,8 @@
 # AtmoSync — Micro-Climate Arbitrage Analytics
 
-AtmoSync is a Week 1–2 implementation plus the Week 3, Day 1–4 analytics/UI foundation for a commodities trader. It tracks container-level temperature, humidity, and vibration so that perishable cargo can be monitored before a local climate change becomes a costly spoilage event.
+AtmoSync is a Week 1–2 implementation plus the Week 3, Day 1–5 analytics/UI foundation for a commodities trader. It tracks container-level temperature, humidity, and vibration so that perishable cargo can be monitored before a local climate change becomes a costly spoilage event.
 
-It implements ingestion, raw storage design, cleaning/joining models, baseline dashboard specifications, explainable spoilage-arbitrage logic, a filterable at-risk-container decision queue, a market-feasibility explorer based on time-to-spoilage versus travel time, and a downloadable analyst decision report. The connected Snowflake/Superset validation work and Week 4 alerting/orchestration remain future scope.
+It implements ingestion, raw storage design, cleaning/joining models, baseline dashboard specifications, explainable spoilage-arbitrage logic, a filterable at-risk-container decision queue, a market-feasibility explorer based on time-to-spoilage versus travel time, a downloadable analyst decision report, and a bounded temperature stress test. The connected Snowflake/Superset validation work and Week 4 alerting/orchestration remain future scope.
 
 ## What is included
 
@@ -12,7 +12,7 @@ It implements ingestion, raw storage design, cleaning/joining models, baseline d
 | Kafka topic and streaming producer | `src/atmosync/streaming/kafka_producer.py`, `docker-compose.yml` |
 | Snowflake raw storage | `sql/snowflake/00_bootstrap.sql`, `snowflake_loader.py` |
 | dbt staging / price join | `dbt_atmosync/models/` and `data/mock/commodity_prices.csv` |
-| Week 3 Day 1–4 spoilage-arbitrage and decision UI | `src/atmosync/analytics/`, `dbt_atmosync/models/intermediate/int_spoilage_exposure.sql`, `dbt_atmosync/models/marts/fct_spoilage_arbitrage.sql`, and the local dashboard |
+| Week 3 Day 1–5 spoilage-arbitrage and decision UI | `src/atmosync/analytics/`, `dbt_atmosync/models/intermediate/int_spoilage_exposure.sql`, `dbt_atmosync/models/marts/fct_spoilage_arbitrage.sql`, and the local dashboard |
 | Superset foundations and baseline visuals | `superset/` and `docs/SUPERSET_SETUP.md` |
 | Mid-review evidence plan | `docs/MID_PROJECT_REVIEW.md` |
 | Week 1 and Week 2 submissions | `docs/WEEK_1_WRITE_UP.md`, `docs/WEEK_2_WRITE_UP.md` |
@@ -47,13 +47,13 @@ make dry-run
 
 ## Open the local review dashboard
 
-For a browser-ready Week 3 Day 4 demo that needs no Docker or Snowflake account:
+For a browser-ready Week 3 Day 5 demo that needs no Docker or Snowflake account:
 
 ```bash
 make dashboard
 ```
 
-Open [http://localhost:8000](http://localhost:8000). The dashboard visualizes simulator data, Container A’s controlled drift, spoilage exposure, a ranked decision queue, filterable at-risk actions, quality-adjusted market values, time-to-spoilage versus travel feasibility, and an exportable decision report. It clearly labels itself as a **local simulated demo**; the separate Superset instructions remain the connected-environment deliverable. See [docs/LOCAL_DASHBOARD.md](docs/LOCAL_DASHBOARD.md), [docs/WEEK_3_WRITE_UP.md](docs/WEEK_3_WRITE_UP.md), [docs/WEEK_3_DAY_1.md](docs/WEEK_3_DAY_1.md), [docs/WEEK_3_DAY_2.md](docs/WEEK_3_DAY_2.md), [docs/WEEK_3_DAY_3.md](docs/WEEK_3_DAY_3.md), and [docs/WEEK_3_DAY_4.md](docs/WEEK_3_DAY_4.md).
+Open [http://localhost:8000](http://localhost:8000). The dashboard visualizes simulator data, Container A’s controlled drift, spoilage exposure, a ranked decision queue, filterable at-risk actions, quality-adjusted market values, time-to-spoilage versus travel feasibility, an exportable decision report, and a bounded +0°C to +5°C temperature stress test. It clearly labels itself as a **local simulated demo**; the separate Superset instructions remain the connected-environment deliverable. See [docs/LOCAL_DASHBOARD.md](docs/LOCAL_DASHBOARD.md), [docs/WEEK_3_WRITE_UP.md](docs/WEEK_3_WRITE_UP.md), and [docs/WEEK_3_DAY_5.md](docs/WEEK_3_DAY_5.md).
 
 ## Run the local development services
 
