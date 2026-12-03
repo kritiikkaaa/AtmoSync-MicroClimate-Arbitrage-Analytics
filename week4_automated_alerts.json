@@ -1,0 +1,26 @@
+[
+  {
+    "alert_timestamp": "2026-12-03T11:00:00Z",
+    "severity": "CRITICAL_ALERT",
+    "container_id": "CONT-A-AVO-001",
+    "commodity": "Avocado",
+    "action": "REROUTE",
+    "message": "URGENT REROUTE: CONT-A-AVO-001 (Avocado) spoilage risk at 62.7%. Divert to Pune to protect ₹59.63/kg and save 14.0 hrs."
+  },
+  {
+    "alert_timestamp": "2026-12-03T11:00:00Z",
+    "severity": "WARNING_ALERT",
+    "container_id": "CONT-C-MNG-003",
+    "commodity": "Mango",
+    "action": "MONITOR CLOSELY",
+    "message": "WATCHLIST: CONT-C-MNG-003 (Mango) approaching threshold (Risk: 37.9%). Maintain route to Delhi with active monitoring."
+  },
+  {
+    "alert_timestamp": "2026-12-03T11:00:00Z",
+    "severity": "NORMAL",
+    "container_id": "CONT-B-AVO-002",
+    "commodity": "Avocado",
+    "action": "CONTINUE ROUTE",
+    "message": "STABLE: CONT-B-AVO-002 (Avocado) within safe temperature bounds."
+  }
+]
