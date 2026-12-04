@@ -38,6 +38,7 @@ th { color:#54d6b1; }
 </div>
 <label for="containerSearch">Filter by container or commodity:</label>
 <input id="containerSearch" type="search" placeholder="Try CONT_002 or Grapes">
+<button id="exportCsv" type="button">Download visible rows as CSV</button>
 <table>
 <thead><tr>
 <th>Container</th><th>Commodity</th><th>Alternate market</th>
@@ -85,6 +86,37 @@ table.querySelectorAll("th").forEach(function (header, columnIndex) {
         rows.forEach(function (row) { tableBody.appendChild(row); });
         header.dataset.sortDirection = ascending ? "asc" : "desc";
     });
+});
+</script>
+<script>
+document.getElementById("exportCsv").addEventListener("click", function () {
+    const headers = Array.from(document.querySelectorAll("table thead th"))
+        .map(function (cell) { return cell.textContent.trim(); });
+
+    const visibleRows = Array.from(document.querySelectorAll("table tbody tr"))
+        .filter(function (row) { return !row.hidden; });
+
+    const csvRows = [
+        headers,
+        ...visibleRows.map(function (row) {
+            return Array.from(row.cells).map(function (cell) {
+                return cell.textContent.trim();
+            });
+        })
+    ];
+
+    const csvContent = csvRows.map(function (row) {
+        return row.map(function (value) {
+            return '"' + value.replace(/"/g, '""') + '"';
+        }).join(",");
+    }).join(String.fromCharCode(13, 10));
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "atmosync_filtered_recommendations.csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
 });
 </script>
 </body>
