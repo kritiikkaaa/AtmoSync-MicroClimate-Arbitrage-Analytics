@@ -3,7 +3,7 @@
 This browser view uses the project's deterministic simulator so it is useful in
 a classroom/demo setting without Kafka, Snowflake, or Superset credentials. It
 does not replace the documented Superset integration; it is an honest local
-presentation layer for the implemented Week 1–3 Day 5 data contract.
+presentation layer for the implemented Week 1–3 Day 6 data contract.
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def _temperature_status(temperature_c: float) -> str:
 def create_dashboard_snapshot(
     event_count: int = DEFAULT_EVENT_COUNT, temperature_offset_c: float = 0.0
 ) -> dict[str, object]:
-    """Create browser-ready telemetry, health, and Day 5 scenario data."""
+    """Create browser-ready telemetry, health, and scenario data."""
 
     if event_count < len(CONTAINER_PROFILES):
         raise ValueError("event_count must include at least one reading per container")
@@ -160,7 +160,7 @@ def create_dashboard_snapshot(
         recommendation["priority_rank"] = rank
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "mode": "Local review demo — simulated telemetry and Week 3 Day 5 stress-test model",
+        "mode": "Local review demo — simulated telemetry and Week 3 Day 6 comparison model",
         "scenario": {
             "temperature_offset_c": round(temperature_offset_c, 1),
             "label": (
@@ -193,6 +193,88 @@ def create_dashboard_snapshot(
         "readings_by_container": dict(readings_by_container),
         "recent_alerts": list(reversed(at_risk_events[-6:])),
         "raw_rows": list(reversed(raw_rows[-12:])),
+    }
+
+
+def create_scenario_comparison(temperature_offset_c: float = 0.0) -> dict[str, object]:
+    """Compare the selected synthetic scenario with an untouched baseline."""
+
+    baseline = create_dashboard_snapshot(temperature_offset_c=0.0)
+    scenario = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
+    baseline_recommendations = {
+        str(row["container_id"]): row for row in baseline["recommendations"]
+    }
+    comparison_rows = []
+    for scenario_row in scenario["recommendations"]:
+        container_id = str(scenario_row["container_id"])
+        baseline_row = baseline_recommendations[container_id]
+        baseline_action = str(baseline_row["recommendation"])
+        scenario_action = str(scenario_row["recommendation"])
+        risk_delta = round(
+            float(scenario_row["spoilage_risk_score"])
+            - float(baseline_row["spoilage_risk_score"]),
+            2,
+        )
+        if scenario_action == "ESCALATE" and baseline_action != "ESCALATE":
+            impact = "ESCALATED"
+        elif scenario_action != baseline_action:
+            impact = "DECISION_CHANGED"
+        elif risk_delta > 0:
+            impact = "RISK_INCREASED"
+        else:
+            impact = "NO_CHANGE"
+        comparison_rows.append(
+            {
+                "container_id": container_id,
+                "commodity": scenario_row["commodity"],
+                "baseline_recommendation": baseline_action,
+                "baseline_priority_status": baseline_row["priority_status"],
+                "scenario_recommendation": scenario_action,
+                "scenario_priority_status": scenario_row["priority_status"],
+                "baseline_quality_now_pct": baseline_row["quality_now_pct"],
+                "scenario_quality_now_pct": scenario_row["quality_now_pct"],
+                "quality_delta_pct_points": round(
+                    float(scenario_row["quality_now_pct"])
+                    - float(baseline_row["quality_now_pct"]),
+                    2,
+                ),
+                "baseline_remaining_shelf_life_hours": baseline_row[
+                    "remaining_shelf_life_hours"
+                ],
+                "scenario_remaining_shelf_life_hours": scenario_row[
+                    "remaining_shelf_life_hours"
+                ],
+                "shelf_life_delta_hours": round(
+                    float(scenario_row["remaining_shelf_life_hours"])
+                    - float(baseline_row["remaining_shelf_life_hours"]),
+                    2,
+                ),
+                "baseline_spoilage_risk_score": baseline_row["spoilage_risk_score"],
+                "scenario_spoilage_risk_score": scenario_row["spoilage_risk_score"],
+                "risk_delta_pct_points": risk_delta,
+                "impact": impact,
+            }
+        )
+
+    return {
+        "generated_at": scenario["generated_at"],
+        "baseline": {
+            "scenario": baseline["scenario"],
+            "at_risk_events": baseline["at_risk_events"],
+            "urgent_decisions": baseline["urgent_decisions"],
+        },
+        "scenario": {
+            "scenario": scenario["scenario"],
+            "at_risk_events": scenario["at_risk_events"],
+            "urgent_decisions": scenario["urgent_decisions"],
+        },
+        "decision_changes": sum(
+            1
+            for row in comparison_rows
+            if row["baseline_recommendation"] != row["scenario_recommendation"]
+        ),
+        "escalations": sum(1 for row in comparison_rows if row["impact"] == "ESCALATED"),
+        "comparison_rows": comparison_rows,
     }
 
 
@@ -237,16 +319,20 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         request = urlparse(self.path)
         request_path = request.path
-        if request_path in {"/api/dashboard", "/api/decision-report.csv"}:
+        if request_path in {
+            "/api/dashboard",
+            "/api/decision-report.csv",
+            "/api/scenario-comparison",
+        }:
             try:
                 temperature_offset_c = float(
                     parse_qs(request.query).get("temperature_offset", ["0"])[0]
                 )
-                snapshot = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
             except ValueError as exc:
                 self.send_error(HTTPStatus.BAD_REQUEST, str(exc))
                 return
         if request_path == "/api/dashboard":
+            snapshot = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
             payload = json.dumps(snapshot, separators=(",", ":")).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -256,10 +342,21 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.wfile.write(payload)
             return
         if request_path == "/api/decision-report.csv":
+            snapshot = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
             payload = create_decision_report_csv(snapshot).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/csv; charset=utf-8")
             self.send_header("Content-Disposition", "attachment; filename=atmosync-decision-report.csv")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+        if request_path == "/api/scenario-comparison":
+            comparison = create_scenario_comparison(temperature_offset_c=temperature_offset_c)
+            payload = json.dumps(comparison, separators=(",", ":")).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
@@ -273,7 +370,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 Day 5 local review dashboard.")
+    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 Day 6 local review dashboard.")
     parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=8000, help="Local port to use (default: 8000).")
     return parser

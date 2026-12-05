@@ -11,6 +11,7 @@ from atmosync.dashboard.server import (
     create_dashboard_snapshot,
     create_decision_report_csv,
     create_decision_report_rows,
+    create_scenario_comparison,
 )
 from atmosync.streaming.kafka_producer import publish
 
@@ -96,6 +97,15 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(stressed_a["recommended_market_feasibility"], "NOT_FEASIBLE")
         report_rows = list(csv.DictReader(io.StringIO(create_decision_report_csv(stressed))))
         self.assertTrue(all(row["temperature_offset_c"] == "4.0" for row in report_rows))
+        comparison = create_scenario_comparison(temperature_offset_c=4.0)
+        comparison_a = next(
+            row
+            for row in comparison["comparison_rows"]
+            if row["container_id"] == "CONT-A-AVO-001"
+        )
+        self.assertEqual(comparison_a["baseline_recommendation"], "REROUTE")
+        self.assertEqual(comparison_a["scenario_recommendation"], "ESCALATE")
+        self.assertEqual(comparison_a["impact"], "ESCALATED")
 
     def test_temperature_stress_scenario_rejects_unsafe_offset(self) -> None:
         with self.assertRaises(ValueError):

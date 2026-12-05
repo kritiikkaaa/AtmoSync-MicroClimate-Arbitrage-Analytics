@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AtmoSync | Week 3 Day 5 Analytics Dashboard</title>
+    <title>AtmoSync | Week 3 Day 6 Analytics Dashboard</title>
     <style>
       :root {
         --ink: #eaf0ff;
@@ -82,6 +82,13 @@
       .scenario-actions { display: flex; flex-wrap: wrap; gap: 8px; }
       .scenario-button { border: 1px solid rgba(86, 224, 222, .55); border-radius: 9px; padding: 10px 12px; color: #d8fffb; background: rgba(86, 224, 222, .12); cursor: pointer; font-weight: 750; }
       .scenario-button:hover { background: rgba(86, 224, 222, .23); }
+      .comparison { margin: 0 0 18px; }
+      .comparison-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0 17px; }
+      .comparison-stat { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .25); }
+      .comparison-stat span { display: block; color: var(--muted); font-size: 11px; }
+      .comparison-stat b { display: block; margin-top: 5px; font-size: 18px; }
+      .delta-down { color: #ffb4c2; }
+      .delta-up { color: #ffdb9c; }
       .notice {
         display: flex; gap: 10px; margin: 0 0 22px; padding: 12px 14px; border-left: 3px solid var(--amber);
         color: #e4e9f8; background: rgba(255, 201, 105, .09); border-radius: 0 8px 8px 0; font-size: 14px;
@@ -112,7 +119,7 @@
       .risk { color: #ffe0e7; background: rgba(255, 113, 140, .16); }
       .monitor { color: #ffebbc; background: rgba(255, 201, 105, .16); }
       .cold { color: #d7e1ff; background: rgba(129, 167, 255, .16); }
-      .pipeline { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin: 12px 0 18px; }
+      .pipeline { display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; margin: 12px 0 18px; }
       .pipeline-step { position: relative; padding: 13px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .3); }
       .pipeline-step:not(:last-child)::after { content: "→"; position: absolute; right: -9px; top: 14px; color: var(--cyan); z-index: 1; }
       .pipeline-step b { display: block; font-size: 12px; }
@@ -148,6 +155,7 @@
         .focus-card { grid-template-columns: 1fr; }
         .handoff-grid { grid-template-columns: 1fr; }
         .scenario-grid { grid-template-columns: 1fr; }
+        .comparison-summary { grid-template-columns: 1fr; }
         .assumptions { grid-template-columns: 1fr; }
       }
       @media (max-width: 520px) { .topbar { padding: 0 5vw; } .tag { display: none; } main { width: min(94vw, 1280px); } }
@@ -163,15 +171,21 @@
         <div>
           <p class="eyebrow">Infotact Solutions · Data Analytics</p>
           <h1>Test how micro-climate stress changes the decision.</h1>
-          <p class="subhead">Week 3, Day 5 adds a controlled temperature scenario to test how warmer container conditions affect risk, shelf life, and market recommendations.</p>
+          <p class="subhead">Week 3, Day 6 compares the selected temperature scenario with the untouched baseline, making every decision change visible to the evaluator.</p>
         </div>
         <button class="refresh" type="button" onclick="loadDashboard()">↻ Refresh demo</button>
       </section>
-      <div class="notice"><strong>Day 5 scope:</strong><span>This is a bounded what-if simulation, not a weather forecast or live production data. The selected temperature offset is applied only to the local demo snapshot.</span></div>
+      <div class="notice"><strong>Day 6 scope:</strong><span>This comparison is a bounded what-if simulation, not a weather forecast or live production data. It contrasts the selected local scenario with an untouched synthetic baseline.</span></div>
       <div id="error"></div>
       <section class="panel scenario">
         <div class="panel-title"><h2>Temperature stress test</h2><span class="status monitor">What-if scenario</span></div>
         <div class="scenario-grid"><p id="scenario-state" class="scenario-state"></p><div class="scenario-control"><label for="temperature-offset">Apply temperature offset: <span id="temperature-offset-value">+0°C</span></label><input id="temperature-offset" type="range" min="0" max="5" step="1" value="0"><div class="scenario-actions"><button class="scenario-button" type="button" onclick="applyScenario()">Apply stress test</button><button class="reset" type="button" onclick="resetScenario()">Reset baseline</button></div></div></div>
+      </section>
+      <section class="panel comparison" aria-live="polite">
+        <div class="panel-title"><h2>Baseline vs scenario impact</h2><span class="status cold">Day 6 comparison</span></div>
+        <p class="caption">Every row compares the selected stress-test output with the same local synthetic baseline. Negative quality and shelf-life deltas indicate deterioration; positive risk deltas indicate increased spoilage pressure.</p>
+        <div id="comparison-summary" class="comparison-summary"></div>
+        <div class="table-wrap"><table><thead><tr><th>Container</th><th>Baseline action</th><th>Scenario action</th><th>Quality Δ</th><th>Shelf life Δ</th><th>Risk Δ</th><th>Impact</th></tr></thead><tbody id="comparison-table"></tbody></table></div>
       </section>
       <section id="top-priority" class="focus-card" aria-live="polite"></section>
       <section class="panel handoff">
@@ -198,7 +212,7 @@
         </article>
       </section>
       <section class="panel" style="margin-bottom:18px">
-        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 5</span></div>
+        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 6</span></div>
         <p class="caption">Current quality is reduced by observation time and above-threshold temperature/humidity exposure. Market value is then adjusted for remaining quality, travel time, price, and handling cost.</p>
         <div class="filters" aria-label="Decision queue filters">
           <label class="filter">Action
@@ -214,12 +228,13 @@
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Quality now</th><th>Remaining shelf life</th><th>Temperature exposure</th><th>Primary market value</th><th>Best market</th><th>Best value</th><th>Margin</th><th>Action</th></tr></thead><tbody id="recommendation-table"></tbody></table></div>
         <details>
-          <summary>Show Day 5 model assumptions</summary>
+          <summary>Show Day 6 model assumptions</summary>
           <div class="assumptions">
             <div class="assumption"><b>Sensor cadence</b>Each mock event represents a 15-minute sensor interval. The model aggregates temperature and humidity above each commodity’s configured limit.</div>
             <div class="assumption"><b>Decision threshold</b>A secondary market is marked <em>REROUTE</em> only when it improves projected recoverable value by at least ₹3/kg.</div>
             <div class="assumption"><b>Arrival feasibility</b>A market is marked feasible only when projected travel leaves at least two hours before estimated spoilage. If no market is feasible, the model returns <em>ESCALATE</em> for manual intervention instead of selecting an unsafe route.</div>
             <div class="assumption"><b>Stress test</b>The optional +0°C to +5°C offset is applied uniformly to this local synthetic snapshot only. It is used to demonstrate model sensitivity, not to predict weather.</div>
+            <div class="assumption"><b>Comparison</b>The Day 6 table recomputes the baseline separately before comparing it with the chosen scenario. It does not overwrite the baseline values.</div>
           </div>
         </details>
       </section>
@@ -235,7 +250,7 @@
         <div class="table-wrap"><table><thead><tr><th>Market</th><th>Route type</th><th>Distance</th><th>Travel time</th><th>Quality at arrival</th><th>Time to spoilage</th><th>Shelf-life buffer</th><th>Feasibility</th><th>Value</th></tr></thead><tbody id="market-option-table"></tbody></table></div>
       </section>
       <section class="panel">
-        <div class="panel-title"><h2>Week 1–3 Day 5 data flow</h2><span id="refreshed-at" class="caption"></span></div>
+        <div class="panel-title"><h2>Week 1–3 Day 6 data flow</h2><span id="refreshed-at" class="caption"></span></div>
         <div class="pipeline" aria-label="AtmoSync pipeline architecture">
           <div class="pipeline-step"><b>1 · IoT simulator</b><span>Generates sensor JSON</span></div>
           <div class="pipeline-step"><b>2 · Kafka</b><span>Streaming topic adapter</span></div>
@@ -245,6 +260,7 @@
           <div class="pipeline-step"><b>6 · Feasibility guard</b><span>Time-to-spoilage vs travel</span></div>
           <div class="pipeline-step"><b>7 · Analyst handoff</b><span>Auditable CSV decision report</span></div>
           <div class="pipeline-step"><b>8 · Stress test</b><span>Scenario sensitivity review</span></div>
+          <div class="pipeline-step"><b>9 · Comparison</b><span>Baseline impact evidence</span></div>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Route</th><th>Commodity</th><th>Destination</th><th>Temperature</th><th>Humidity</th><th>Last seen</th><th>Sensor status</th><th>Decision</th></tr></thead><tbody id="container-table"></tbody></table></div>
       </section>
@@ -253,7 +269,7 @@
         <p class="caption">The columns mirror the raw event fields that the Week 1 Snowflake loader persists before dbt transforms them.</p>
         <div class="table-wrap"><table><thead><tr><th>Event ID</th><th>Timestamp</th><th>Container</th><th>Route</th><th>Temperature</th><th>Humidity</th><th>Vibration</th><th>Status</th></tr></thead><tbody id="raw-table"></tbody></table></div>
       </section>
-      <p class="footer">AtmoSync · Week 3 Day 5 implementation · Local presentation mode</p>
+      <p class="footer">AtmoSync · Week 3 Day 6 implementation · Local presentation mode</p>
     </main>
     <script>
       const colors = ["#56e0de", "#81a7ff", "#ffc969"];
@@ -264,7 +280,9 @@
       const decisionPill = (decision) => `<span class="status ${decision === "REROUTE" || decision === "ESCALATE" ? "risk" : "stable"}">${escapeHtml(decision)}</span>`;
       const priorityPill = (priority) => `<span class="status ${priority === "URGENT" ? "risk" : priority === "MONITOR" ? "monitor" : "stable"}">${escapeHtml(priority)}</span>`;
       const feasibilityPill = (feasibility) => `<span class="status ${feasibility === "FEASIBLE" ? "stable" : "risk"}">${escapeHtml(feasibility)}</span>`;
+      const impactPill = (impact) => `<span class="status ${impact === "ESCALATED" ? "risk" : impact === "NO_CHANGE" ? "stable" : "monitor"}">${escapeHtml(impact.replaceAll("_", " "))}</span>`;
       let currentDashboardData = null;
+      let currentComparisonData = null;
       let scenarioTemperatureOffset = 0;
 
       function updateTemperatureOffsetLabel() {
@@ -282,6 +300,44 @@
         scenarioTemperatureOffset = 0;
         updateTemperatureOffsetLabel();
         loadDashboard();
+      }
+
+      function formatDelta(value, unit) {
+        const numericValue = Number(value);
+        const sign = numericValue > 0 ? "+" : "";
+        return `${sign}${numericValue.toFixed(1)}${unit}`;
+      }
+
+      function deltaClass(value, deteriorationWhenNegative = false) {
+        const numericValue = Number(value);
+        if (numericValue === 0) return "";
+        return deteriorationWhenNegative
+          ? numericValue < 0 ? "delta-down" : "delta-up"
+          : numericValue > 0 ? "delta-up" : "delta-down";
+      }
+
+      function renderScenarioComparison(comparison) {
+        currentComparisonData = comparison;
+        const baseline = comparison.baseline;
+        const scenario = comparison.scenario;
+        const offset = Number(scenario.scenario.temperature_offset_c);
+        const selectedLabel = offset === 0
+          ? "Baseline selected"
+          : `+${offset.toFixed(1)}°C scenario vs baseline`;
+        document.getElementById("comparison-summary").innerHTML = `
+          <div class="comparison-stat"><span>Comparison state</span><b>${escapeHtml(selectedLabel)}</b></div>
+          <div class="comparison-stat"><span>At-risk readings</span><b>${baseline.at_risk_events} → ${scenario.at_risk_events}</b></div>
+          <div class="comparison-stat"><span>Action changes / escalations</span><b>${comparison.decision_changes} / ${comparison.escalations}</b></div>`;
+        document.getElementById("comparison-table").innerHTML = comparison.comparison_rows.map((row) => `
+          <tr>
+            <td><b>${escapeHtml(row.container_id)}</b><br><span class="muted">${escapeHtml(row.commodity)}</span></td>
+            <td>${decisionPill(row.baseline_recommendation)}<br>${priorityPill(row.baseline_priority_status)}</td>
+            <td>${decisionPill(row.scenario_recommendation)}<br>${priorityPill(row.scenario_priority_status)}</td>
+            <td class="${deltaClass(row.quality_delta_pct_points, true)}">${formatDelta(row.quality_delta_pct_points, " pts")}</td>
+            <td class="${deltaClass(row.shelf_life_delta_hours, true)}">${formatDelta(row.shelf_life_delta_hours, "h")}</td>
+            <td class="${deltaClass(row.risk_delta_pct_points)}">${formatDelta(row.risk_delta_pct_points, " pts")}</td>
+            <td>${impactPill(row.impact)}</td>
+          </tr>`).join("");
       }
 
       function drawChart(readingsByContainer) {
@@ -379,7 +435,7 @@
         document.getElementById("market-option-table").innerHTML = row.market_options.map((option) => `<tr><td><b>${escapeHtml(option.market)}</b>${option.market === row.recommended_market ? " · Selected" : ""}</td><td>${escapeHtml(option.option_type)}</td><td>${option.distance_km.toFixed(0)} km</td><td>${option.travel_hours.toFixed(1)}h</td><td>${option.quality_at_arrival_pct.toFixed(1)}%</td><td>${option.time_to_spoilage_hours.toFixed(1)}h</td><td>${option.shelf_life_buffer_hours >= 0 ? "+" : ""}${option.shelf_life_buffer_hours.toFixed(1)}h</td><td>${feasibilityPill(option.market_feasibility)}</td><td>₹${option.recoverable_value_inr_per_kg.toFixed(2)}/kg</td></tr>`).join("");
       }
 
-      function populateDashboard(data) {
+      function populateDashboard(data, comparison) {
         currentDashboardData = data;
         const scenario = data.scenario;
         document.getElementById("scenario-state").innerHTML = `<b>${escapeHtml(scenario.label)}</b><br>This recalculates the local synthetic telemetry, spoilage exposure, shelf-life estimate, and market decision. Use Reset baseline to return to the original simulated snapshot.`;
@@ -388,6 +444,7 @@
         document.getElementById("metric-urgent-decisions").textContent = data.urgent_decisions;
         document.getElementById("metric-value").textContent = `₹${data.value_protected_inr_per_kg.toFixed(2)}`;
         document.getElementById("refreshed-at").textContent = `Updated ${displayTime(data.generated_at)}`;
+        renderScenarioComparison(comparison);
         drawChart(data.readings_by_container);
         populateCommodityFilter(data);
         populateMarketContainerFilter(data);
@@ -402,9 +459,19 @@
       async function loadDashboard() {
         const error = document.getElementById("error");
         try {
-          const response = await fetch(`/api/dashboard?temperature_offset=${encodeURIComponent(scenarioTemperatureOffset)}`, {cache: "no-store"});
-          if (!response.ok) throw new Error(`Server returned ${response.status}`);
-          populateDashboard(await response.json());
+          const query = `temperature_offset=${encodeURIComponent(scenarioTemperatureOffset)}`;
+          const [dashboardResponse, comparisonResponse] = await Promise.all([
+            fetch(`/api/dashboard?${query}`, {cache: "no-store"}),
+            fetch(`/api/scenario-comparison?${query}`, {cache: "no-store"}),
+          ]);
+          if (!dashboardResponse.ok || !comparisonResponse.ok) {
+            throw new Error(`Server returned ${dashboardResponse.ok ? comparisonResponse.status : dashboardResponse.status}`);
+          }
+          const [dashboard, comparison] = await Promise.all([
+            dashboardResponse.json(),
+            comparisonResponse.json(),
+          ]);
+          populateDashboard(dashboard, comparison);
           error.style.display = "none";
         } catch (failure) {
           error.textContent = `Dashboard data could not load: ${failure.message}`;
