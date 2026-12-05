@@ -71,6 +71,8 @@ for row in recommendations:
         "<tr>"
         f"<td>{html.escape(row['container_id'])}</td>"
         f"<td>{html.escape(row['commodity'])}</td>"
+        f"<td>{float(row['avg_temperature_c']):.2f} °C</td>"
+        f"<td>{float(row['avg_humidity_pct']):.2f}%</td>"
         f"<td>{html.escape(row['alternate_market'])}</td>"
         f"<td>{risk:.2f}%</td>"
         f"<td>₹{uplift:,.0f}"
@@ -123,7 +125,8 @@ th {{ color:#54d6b1; }}
 <button id="exportCsv" type="button">Download visible rows as CSV</button>
 <table>
 <thead><tr>
-<th>Container</th><th>Commodity</th><th>Alternate market</th>
+<th>Container</th><th>Commodity</th><th>Avg temp</th>
+<th>Avg humidity</th><th>Alternate market</th>
 <th>Temp risk</th><th>Net uplift</th><th>Recommendation</th>
 </tr></thead>
 <tbody>{''.join(table_rows)}</tbody>
