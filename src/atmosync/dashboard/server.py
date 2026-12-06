@@ -3,7 +3,7 @@
 This browser view uses the project's deterministic simulator so it is useful in
 a classroom/demo setting without Kafka, Snowflake, or Superset credentials. It
 does not replace the documented Superset integration; it is an honest local
-presentation layer for the implemented Week 1–3 Day 6 data contract.
+presentation layer for the implemented Week 1–3 Day 7 data contract.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ from atmosync.simulation.sensor_simulator import (
 WEB_DIRECTORY = Path(__file__).with_name("web")
 DEFAULT_EVENT_COUNT = 135
 MAX_SCENARIO_TEMPERATURE_OFFSET_C = 5.0
+REQUIRED_TELEMETRY_FIELDS = ("temperature_c", "humidity_pct", "vibration_g")
 DECISION_REPORT_FIELDS = (
     "generated_at",
     "temperature_offset_c",
@@ -160,7 +161,7 @@ def create_dashboard_snapshot(
         recommendation["priority_rank"] = rank
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "mode": "Local review demo — simulated telemetry and Week 3 Day 6 comparison model",
+        "mode": "Local review demo — simulated telemetry and Week 3 Day 7 readiness model",
         "scenario": {
             "temperature_offset_c": round(temperature_offset_c, 1),
             "label": (
@@ -193,6 +194,80 @@ def create_dashboard_snapshot(
         "readings_by_container": dict(readings_by_container),
         "recent_alerts": list(reversed(at_risk_events[-6:])),
         "raw_rows": list(reversed(raw_rows[-12:])),
+    }
+
+
+def create_data_quality_summary(temperature_offset_c: float = 0.0) -> dict[str, object]:
+    """Check whether local telemetry inputs are complete enough for a demo decision."""
+
+    snapshot = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
+    readings_by_container = snapshot["readings_by_container"]
+    assert isinstance(readings_by_container, dict)
+    expected_readings = max(len(readings) for readings in readings_by_container.values())
+    expected_container_cadence_minutes = EVENT_INTERVAL_MINUTES * len(CONTAINER_PROFILES)
+    container_checks = []
+
+    for container_id, readings in readings_by_container.items():
+        assert isinstance(readings, list)
+        timestamps = [
+            datetime.fromisoformat(str(row["event_ts"]).replace("Z", "+00:00"))
+            for row in readings
+        ]
+        cadence_minutes = [
+            (right - left).total_seconds() / 60
+            for left, right in zip(timestamps, timestamps[1:])
+        ]
+        sorted_cadence = sorted(cadence_minutes)
+        median_cadence_minutes = (
+            sorted_cadence[len(sorted_cadence) // 2] if sorted_cadence else 0.0
+        )
+        cadence_anomaly_count = sum(
+            1
+            for cadence in cadence_minutes
+            if abs(cadence - expected_container_cadence_minutes) > 0.01
+        )
+        missing_input_count = sum(
+            1
+            for row in readings
+            for field in REQUIRED_TELEMETRY_FIELDS
+            if row.get(field) is None
+        )
+        coverage_pct = round(len(readings) / expected_readings * 100, 1)
+        readiness = (
+            "READY"
+            if (
+                len(readings) >= 2
+                and coverage_pct == 100.0
+                and missing_input_count == 0
+                and cadence_anomaly_count == 0
+            )
+            else "REVIEW_DATA"
+        )
+        container_checks.append(
+            {
+                "container_id": container_id,
+                "reading_count": len(readings),
+                "expected_reading_count": expected_readings,
+                "coverage_pct": coverage_pct,
+                "median_cadence_minutes": round(median_cadence_minutes, 2),
+                "missing_input_count": missing_input_count,
+                "cadence_anomaly_count": cadence_anomaly_count,
+                "readiness": readiness,
+            }
+        )
+
+    containers_ready = sum(
+        1 for check in container_checks if check["readiness"] == "READY"
+    )
+    return {
+        "generated_at": snapshot["generated_at"],
+        "scenario": snapshot["scenario"],
+        "readiness": "READY" if containers_ready == len(container_checks) else "REVIEW_DATA",
+        "containers_ready": containers_ready,
+        "container_count": len(container_checks),
+        "required_fields": list(REQUIRED_TELEMETRY_FIELDS),
+        "expected_cadence_minutes": expected_container_cadence_minutes,
+        "container_checks": container_checks,
     }
 
 
@@ -323,6 +398,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             "/api/dashboard",
             "/api/decision-report.csv",
             "/api/scenario-comparison",
+            "/api/data-quality",
         }:
             try:
                 temperature_offset_c = float(
@@ -362,6 +438,16 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
             return
+        if request_path == "/api/data-quality":
+            data_quality = create_data_quality_summary(temperature_offset_c=temperature_offset_c)
+            payload = json.dumps(data_quality, separators=(",", ":")).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         if request_path == "/":
             self.path = "/index.html"
         else:
@@ -370,7 +456,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 Day 6 local review dashboard.")
+    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 Day 7 local review dashboard.")
     parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=8000, help="Local port to use (default: 8000).")
     return parser

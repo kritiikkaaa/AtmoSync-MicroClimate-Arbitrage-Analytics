@@ -9,6 +9,7 @@ from pathlib import Path
 from atmosync.dashboard.server import (
     DECISION_REPORT_FIELDS,
     create_dashboard_snapshot,
+    create_data_quality_summary,
     create_decision_report_csv,
     create_decision_report_rows,
     create_scenario_comparison,
@@ -110,6 +111,15 @@ class ProjectContractTests(unittest.TestCase):
     def test_temperature_stress_scenario_rejects_unsafe_offset(self) -> None:
         with self.assertRaises(ValueError):
             create_dashboard_snapshot(temperature_offset_c=6.0)
+
+    def test_local_telemetry_quality_is_ready_for_the_demo_decision(self) -> None:
+        quality = create_data_quality_summary(temperature_offset_c=4.0)
+
+        self.assertEqual(quality["readiness"], "READY")
+        self.assertEqual(quality["containers_ready"], quality["container_count"])
+        self.assertEqual(quality["expected_cadence_minutes"], 45)
+        self.assertTrue(all(check["coverage_pct"] == 100.0 for check in quality["container_checks"]))
+        self.assertTrue(all(check["missing_input_count"] == 0 for check in quality["container_checks"]))
 
 
 if __name__ == "__main__":
