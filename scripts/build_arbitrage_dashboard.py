@@ -122,6 +122,14 @@ th {{ color:#54d6b1; }}
 </div>
 <label for="containerSearch">Filter by container or commodity:</label>
 <input id="containerSearch" type="search" placeholder="Try CONT_002 or Grapes">
+<label for="recommendationFilter">Filter by recommendation:</label>
+<select id="recommendationFilter">
+  <option value="">All recommendations</option>
+  <option value="Reroute candidate">Reroute candidate</option>
+  <option value="Review alternate market">Review alternate market</option>
+  <option value="High risk: expedite">High risk: expedite</option>
+  <option value="Continue planned route">Continue planned route</option>
+</select>
 <button id="exportCsv" type="button">Download visible rows as CSV</button>
 <table>
 <thead><tr>
@@ -142,37 +150,30 @@ document.getElementById("containerSearch").addEventListener("input", function ()
 }});
 </script>
 <script>
-const table = document.querySelector("table");
-const tableBody = table.querySelector("tbody");
+const searchBox = document.getElementById("containerSearch");
+const recommendationFilter = document.getElementById("recommendationFilter");
 
-table.querySelectorAll("th").forEach(function (header, columnIndex) {{
-    header.style.cursor = "pointer";
-    header.title = "Click to sort";
+function applyFilters() {{
+    const query = searchBox.value.toLowerCase().trim();
+    const selectedRecommendation = recommendationFilter.value;
 
-    header.addEventListener("click", function () {{
-        const ascending = header.dataset.sortDirection !== "asc";
-        const rows = Array.from(tableBody.querySelectorAll("tr"));
+    document.querySelectorAll("tbody tr").forEach(function (row) {{
+        const searchText =
+            (row.cells[0].textContent + " " + row.cells[1].textContent).toLowerCase();
+        const recommendation = row.cells[7].textContent.trim();
 
-        rows.sort(function (first, second) {{
-            const firstText = first.cells[columnIndex].textContent.trim();
-            const secondText = second.cells[columnIndex].textContent.trim();
+        const matchesSearch = searchText.includes(query);
+        const matchesRecommendation =
+            !selectedRecommendation || recommendation === selectedRecommendation;
 
-            const firstNumber = Number(firstText.replace(/[₹,%]/g, "").replace(/,/g, ""));
-            const secondNumber = Number(secondText.replace(/[₹,%]/g, "").replace(/,/g, ""));
-
-            const comparison =
-                Number.isFinite(firstNumber) && Number.isFinite(secondNumber)
-                    ? firstNumber - secondNumber
-                    : firstText.localeCompare(secondText);
-
-            return ascending ? comparison : -comparison;
-        }});
-
-        rows.forEach(function (row) {{ tableBody.appendChild(row); }});
-        header.dataset.sortDirection = ascending ? "asc" : "desc";
+        row.hidden = !(matchesSearch && matchesRecommendation);
     }});
-}});
+}}
+
+searchBox.addEventListener("input", applyFilters);
+recommendationFilter.addEventListener("change", applyFilters);
 </script>
+
 <script>
 document.getElementById("exportCsv").addEventListener("click", function () {{
     const headers = Array.from(document.querySelectorAll("table thead th"))
