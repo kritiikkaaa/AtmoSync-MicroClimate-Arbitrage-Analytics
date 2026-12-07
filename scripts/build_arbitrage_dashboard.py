@@ -109,7 +109,7 @@ th {{ color:#54d6b1; }}
 <body>
 <main>
 <h1>AtmoSync · Reroute Opportunities</h1>
-<p class="note">Synthetic demonstration data and demo risk thresholds.</p>
+<p class="note">Synthetic demo data. High-risk threshold: {RISK_THRESHOLD_PCT:g}%.</p>
 <div class="cards">
   <div class="card"><span>Containers</span><strong>{len(recommendations)}</strong></div>
   <div class="card"><span>High demo-risk containers</span><strong>{high_risk_count}</strong></div>
