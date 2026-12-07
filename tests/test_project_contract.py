@@ -8,11 +8,14 @@ from pathlib import Path
 
 from atmosync.dashboard.server import (
     DECISION_REPORT_FIELDS,
+    SCENARIO_COMPARISON_REPORT_FIELDS,
     create_dashboard_snapshot,
     create_data_quality_summary,
     create_decision_report_csv,
     create_decision_report_rows,
     create_scenario_comparison,
+    create_scenario_comparison_report_csv,
+    create_scenario_comparison_report_rows,
 )
 from atmosync.streaming.kafka_producer import publish
 
@@ -120,6 +123,20 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(quality["expected_cadence_minutes"], 45)
         self.assertTrue(all(check["coverage_pct"] == 100.0 for check in quality["container_checks"]))
         self.assertTrue(all(check["missing_input_count"] == 0 for check in quality["container_checks"]))
+
+    def test_scenario_comparison_report_preserves_scenario_and_readiness_evidence(self) -> None:
+        rows = create_scenario_comparison_report_rows(temperature_offset_c=4.0)
+        report = create_scenario_comparison_report_csv(temperature_offset_c=4.0)
+        container_a = next(row for row in rows if row["container_id"] == "CONT-A-AVO-001")
+
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(container_a["temperature_offset_c"], 4.0)
+        self.assertEqual(container_a["overall_readiness"], "READY")
+        self.assertEqual(container_a["scenario_recommendation"], "ESCALATE")
+        self.assertEqual(container_a["impact"], "ESCALATED")
+        self.assertEqual(
+            report.splitlines()[0].split(","), list(SCENARIO_COMPARISON_REPORT_FIELDS)
+        )
 
 
 if __name__ == "__main__":

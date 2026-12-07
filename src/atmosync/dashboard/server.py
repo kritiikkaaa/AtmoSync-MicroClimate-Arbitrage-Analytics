@@ -3,7 +3,7 @@
 This browser view uses the project's deterministic simulator so it is useful in
 a classroom/demo setting without Kafka, Snowflake, or Superset credentials. It
 does not replace the documented Superset integration; it is an honest local
-presentation layer for the implemented Week 1–3 Day 7 data contract.
+presentation layer for the implemented Week 1–3 Day 8 data contract.
 """
 
 from __future__ import annotations
@@ -49,6 +49,30 @@ DECISION_REPORT_FIELDS = (
     "recommendation",
     "priority_status",
     "reason",
+)
+SCENARIO_COMPARISON_REPORT_FIELDS = (
+    "generated_at",
+    "temperature_offset_c",
+    "overall_readiness",
+    "container_id",
+    "commodity",
+    "container_readiness",
+    "baseline_recommendation",
+    "baseline_priority_status",
+    "scenario_recommendation",
+    "scenario_priority_status",
+    "baseline_quality_now_pct",
+    "scenario_quality_now_pct",
+    "quality_delta_pct_points",
+    "baseline_remaining_shelf_life_hours",
+    "scenario_remaining_shelf_life_hours",
+    "shelf_life_delta_hours",
+    "baseline_spoilage_risk_score",
+    "scenario_spoilage_risk_score",
+    "risk_delta_pct_points",
+    "impact",
+    "missing_input_count",
+    "cadence_anomaly_count",
 )
 
 
@@ -161,7 +185,7 @@ def create_dashboard_snapshot(
         recommendation["priority_rank"] = rank
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "mode": "Local review demo — simulated telemetry and Week 3 Day 7 readiness model",
+        "mode": "Local review demo — simulated telemetry and Week 3 Day 8 evidence model",
         "scenario": {
             "temperature_offset_c": round(temperature_offset_c, 1),
             "label": (
@@ -385,6 +409,68 @@ def create_decision_report_csv(snapshot: dict[str, object]) -> str:
     return output.getvalue()
 
 
+def create_scenario_comparison_report_rows(
+    temperature_offset_c: float = 0.0,
+) -> list[dict[str, object]]:
+    """Create an auditable baseline-versus-scenario evidence record."""
+
+    comparison = create_scenario_comparison(temperature_offset_c=temperature_offset_c)
+    data_quality = create_data_quality_summary(temperature_offset_c=temperature_offset_c)
+    checks_by_container = {
+        str(check["container_id"]): check for check in data_quality["container_checks"]
+    }
+    scenario = comparison["scenario"]
+    assert isinstance(scenario, dict)
+    scenario_metadata = scenario["scenario"]
+    assert isinstance(scenario_metadata, dict)
+
+    return [
+        {
+            "generated_at": comparison["generated_at"],
+            "temperature_offset_c": scenario_metadata["temperature_offset_c"],
+            "overall_readiness": data_quality["readiness"],
+            "container_id": row["container_id"],
+            "commodity": row["commodity"],
+            "container_readiness": checks_by_container[str(row["container_id"])]["readiness"],
+            "baseline_recommendation": row["baseline_recommendation"],
+            "baseline_priority_status": row["baseline_priority_status"],
+            "scenario_recommendation": row["scenario_recommendation"],
+            "scenario_priority_status": row["scenario_priority_status"],
+            "baseline_quality_now_pct": row["baseline_quality_now_pct"],
+            "scenario_quality_now_pct": row["scenario_quality_now_pct"],
+            "quality_delta_pct_points": row["quality_delta_pct_points"],
+            "baseline_remaining_shelf_life_hours": row[
+                "baseline_remaining_shelf_life_hours"
+            ],
+            "scenario_remaining_shelf_life_hours": row[
+                "scenario_remaining_shelf_life_hours"
+            ],
+            "shelf_life_delta_hours": row["shelf_life_delta_hours"],
+            "baseline_spoilage_risk_score": row["baseline_spoilage_risk_score"],
+            "scenario_spoilage_risk_score": row["scenario_spoilage_risk_score"],
+            "risk_delta_pct_points": row["risk_delta_pct_points"],
+            "impact": row["impact"],
+            "missing_input_count": checks_by_container[str(row["container_id"])][
+                "missing_input_count"
+            ],
+            "cadence_anomaly_count": checks_by_container[str(row["container_id"])][
+                "cadence_anomaly_count"
+            ],
+        }
+        for row in comparison["comparison_rows"]
+    ]
+
+
+def create_scenario_comparison_report_csv(temperature_offset_c: float = 0.0) -> str:
+    """Serialize the Day 8 scenario evidence record as a standard CSV."""
+
+    output = io.StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=SCENARIO_COMPARISON_REPORT_FIELDS)
+    writer.writeheader()
+    writer.writerows(create_scenario_comparison_report_rows(temperature_offset_c))
+    return output.getvalue()
+
+
 class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
     """Serve dashboard assets and a fresh synthetic telemetry snapshot endpoint."""
 
@@ -399,6 +485,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             "/api/decision-report.csv",
             "/api/scenario-comparison",
             "/api/data-quality",
+            "/api/scenario-comparison-report.csv",
         }:
             try:
                 temperature_offset_c = float(
@@ -448,6 +535,19 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
             return
+        if request_path == "/api/scenario-comparison-report.csv":
+            payload = create_scenario_comparison_report_csv(temperature_offset_c).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header(
+                "Content-Disposition",
+                "attachment; filename=atmosync-scenario-comparison-report.csv",
+            )
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         if request_path == "/":
             self.path = "/index.html"
         else:
@@ -456,7 +556,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 Day 7 local review dashboard.")
+    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 Day 8 local review dashboard.")
     parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=8000, help="Local port to use (default: 8000).")
     return parser
