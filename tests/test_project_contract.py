@@ -10,6 +10,7 @@ from atmosync.dashboard.server import (
     DECISION_REPORT_FIELDS,
     SCENARIO_COMPARISON_REPORT_FIELDS,
     create_dashboard_snapshot,
+    create_action_playbook,
     create_data_quality_summary,
     create_decision_report_csv,
     create_decision_report_rows,
@@ -137,6 +138,17 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(
             report.splitlines()[0].split(","), list(SCENARIO_COMPARISON_REPORT_FIELDS)
         )
+
+    def test_escalated_scenario_requires_manual_playbook_review(self) -> None:
+        playbook = create_action_playbook(temperature_offset_c=4.0)
+        container_a = next(
+            row for row in playbook["playbook_rows"] if row["container_id"] == "CONT-A-AVO-001"
+        )
+
+        self.assertEqual(playbook["data_readiness"], "READY")
+        self.assertEqual(container_a["recommendation"], "ESCALATE")
+        self.assertEqual(container_a["review_state"], "MANUAL_REVIEW_REQUIRED")
+        self.assertIn("Do not select a market automatically.", container_a["suggested_steps"])
 
 
 if __name__ == "__main__":

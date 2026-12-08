@@ -3,7 +3,7 @@
 This browser view uses the project's deterministic simulator so it is useful in
 a classroom/demo setting without Kafka, Snowflake, or Superset credentials. It
 does not replace the documented Superset integration; it is an honest local
-presentation layer for the implemented Week 1–3 Day 8 data contract.
+presentation layer for the implemented Week 1–3 Day 9 data contract.
 """
 
 from __future__ import annotations
@@ -185,7 +185,7 @@ def create_dashboard_snapshot(
         recommendation["priority_rank"] = rank
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "mode": "Local review demo — simulated telemetry and Week 3 Day 8 evidence model",
+        "mode": "Local review demo — simulated telemetry and Week 3 Day 9 playbook model",
         "scenario": {
             "temperature_offset_c": round(temperature_offset_c, 1),
             "label": (
@@ -377,6 +377,55 @@ def create_scenario_comparison(temperature_offset_c: float = 0.0) -> dict[str, o
     }
 
 
+def create_action_playbook(temperature_offset_c: float = 0.0) -> dict[str, object]:
+    """Translate local model outcomes into non-executing reviewer checklists."""
+
+    snapshot = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
+    data_quality = create_data_quality_summary(temperature_offset_c=temperature_offset_c)
+    playbook_rows = []
+    for recommendation in snapshot["recommendations"]:
+        action = str(recommendation["recommendation"])
+        if action == "ESCALATE":
+            review_state = "MANUAL_REVIEW_REQUIRED"
+            steps = [
+                "Do not select a market automatically.",
+                "Review cargo condition and available logistics options with an authorised reviewer.",
+                "Record the final manual resolution in the operations process.",
+            ]
+        elif action == "REROUTE":
+            review_state = "CONFIRM_REROUTE"
+            steps = [
+                "Verify the secondary-market and logistics assumptions with an authorised reviewer.",
+                "Confirm the reroute through the approved operations process.",
+                "Continue monitoring telemetry after the route decision is recorded.",
+            ]
+        else:
+            review_state = "CONTINUE_MONITORING"
+            steps = [
+                "Retain the planned market under the current prototype assumptions.",
+                "Review the next telemetry cycle for a change in risk or feasibility.",
+                "Record any exception through the approved operations process.",
+            ]
+        playbook_rows.append(
+            {
+                "container_id": recommendation["container_id"],
+                "commodity": recommendation["commodity"],
+                "recommendation": action,
+                "priority_status": recommendation["priority_status"],
+                "review_state": review_state,
+                "reason": recommendation["reason"],
+                "suggested_steps": steps,
+            }
+        )
+
+    return {
+        "generated_at": snapshot["generated_at"],
+        "scenario": snapshot["scenario"],
+        "data_readiness": data_quality["readiness"],
+        "playbook_rows": playbook_rows,
+    }
+
+
 def create_decision_report_rows(snapshot: dict[str, object]) -> list[dict[str, object]]:
     """Create a portable, auditable analyst handoff from a dashboard snapshot."""
 
@@ -486,6 +535,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             "/api/scenario-comparison",
             "/api/data-quality",
             "/api/scenario-comparison-report.csv",
+            "/api/action-playbook",
         }:
             try:
                 temperature_offset_c = float(
@@ -548,6 +598,16 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
             return
+        if request_path == "/api/action-playbook":
+            playbook = create_action_playbook(temperature_offset_c=temperature_offset_c)
+            payload = json.dumps(playbook, separators=(",", ":")).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         if request_path == "/":
             self.path = "/index.html"
         else:
@@ -556,7 +616,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 Day 8 local review dashboard.")
+    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 Day 9 local review dashboard.")
     parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=8000, help="Local port to use (default: 8000).")
     return parser

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AtmoSync | Week 3 Day 8 Analytics Dashboard</title>
+    <title>AtmoSync | Week 3 Day 9 Analytics Dashboard</title>
     <style>
       :root {
         --ink: #eaf0ff;
@@ -90,6 +90,15 @@
       .comparison-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border); }
       .comparison-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
       .comparison-download { width: auto; white-space: nowrap; }
+      .playbook { margin: 0 0 18px; }
+      .playbook-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 15px; }
+      .playbook-card { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: 11px; background: rgba(6, 11, 24, .27); }
+      .playbook-card.escalate { border-color: rgba(255, 113, 140, .52); background: rgba(255, 113, 140, .08); }
+      .playbook-card.reroute { border-color: rgba(255, 201, 105, .42); background: rgba(255, 201, 105, .06); }
+      .playbook-card h3 { margin: 0; font-size: 15px; }
+      .playbook-card p { margin: 9px 0; color: #cbd6eb; font-size: 13px; line-height: 1.45; }
+      .playbook-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+      .playbook-card ol { margin: 9px 0 0; padding-left: 20px; color: #d6e2f4; font-size: 13px; line-height: 1.5; }
       .delta-down { color: #ffb4c2; }
       .delta-up { color: #ffdb9c; }
       .readiness { margin: 0 0 18px; }
@@ -165,6 +174,7 @@
         .scenario-grid { grid-template-columns: 1fr; }
         .comparison-summary { grid-template-columns: 1fr; }
         .readiness-summary { grid-template-columns: 1fr; }
+        .playbook-grid { grid-template-columns: 1fr; }
         .assumptions { grid-template-columns: 1fr; }
       }
       @media (max-width: 520px) { .topbar { padding: 0 5vw; } .tag { display: none; } main { width: min(94vw, 1280px); } }
@@ -180,11 +190,11 @@
         <div>
           <p class="eyebrow">Infotact Solutions · Data Analytics</p>
           <h1>Test how micro-climate stress changes the decision.</h1>
-          <p class="subhead">Week 3, Day 8 packages the selected scenario, baseline comparison, and telemetry-readiness checks into one exportable evidence record.</p>
+          <p class="subhead">Week 3, Day 9 turns each model outcome into a clear reviewer checklist without executing a reroute, contacting a market, or placing an operational order.</p>
         </div>
         <button class="refresh" type="button" onclick="loadDashboard()">↻ Refresh demo</button>
       </section>
-      <div class="notice"><strong>Day 8 scope:</strong><span>This evidence export is built only from the local synthetic snapshot and its model assumptions. It is an auditable presentation record, not a live operational instruction.</span></div>
+      <div class="notice"><strong>Day 9 scope:</strong><span>This playbook provides local prototype review guidance only. It does not execute a reroute, contact any party, or replace authorised operational review.</span></div>
       <div id="error"></div>
       <section class="panel scenario">
         <div class="panel-title"><h2>Temperature stress test</h2><span class="status monitor">What-if scenario</span></div>
@@ -204,6 +214,11 @@
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Readings</th><th>Coverage</th><th>Median cadence</th><th>Missing inputs</th><th>Cadence anomalies</th><th>Result</th></tr></thead><tbody id="readiness-table"></tbody></table></div>
       </section>
       <section id="top-priority" class="focus-card" aria-live="polite"></section>
+      <section class="panel playbook" aria-live="polite">
+        <div class="panel-title"><h2>Operational review playbook</h2><span id="playbook-readiness" class="status cold">Checking readiness</span></div>
+        <p class="caption">Each checklist is generated from the currently selected local scenario. It is a prototype review aid, not an automated workflow or external instruction.</p>
+        <div id="playbook-grid" class="playbook-grid"></div>
+      </section>
       <section class="panel handoff">
         <div class="panel-title"><h2>Decision handoff</h2><span class="status stable">Export-ready</span></div>
         <div class="handoff-grid"><p id="decision-brief" class="handoff-note"></p><button class="download" type="button" onclick="downloadDecisionReport()">Download decision report (CSV)</button></div>
@@ -228,7 +243,7 @@
         </article>
       </section>
       <section class="panel" style="margin-bottom:18px">
-        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 8</span></div>
+        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 9</span></div>
         <p class="caption">Current quality is reduced by observation time and above-threshold temperature/humidity exposure. Market value is then adjusted for remaining quality, travel time, price, and handling cost.</p>
         <div class="filters" aria-label="Decision queue filters">
           <label class="filter">Action
@@ -244,7 +259,7 @@
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Quality now</th><th>Remaining shelf life</th><th>Temperature exposure</th><th>Primary market value</th><th>Best market</th><th>Best value</th><th>Margin</th><th>Action</th></tr></thead><tbody id="recommendation-table"></tbody></table></div>
         <details>
-          <summary>Show Day 8 model assumptions</summary>
+          <summary>Show Day 9 model assumptions</summary>
           <div class="assumptions">
             <div class="assumption"><b>Sensor cadence</b>The simulator emits one event every 15 minutes and cycles through three containers, so each individual container is expected every 45 minutes. The model aggregates temperature and humidity above each commodity’s configured limit.</div>
             <div class="assumption"><b>Decision threshold</b>A secondary market is marked <em>REROUTE</em> only when it improves projected recoverable value by at least ₹3/kg.</div>
@@ -253,6 +268,7 @@
             <div class="assumption"><b>Comparison</b>The Day 6 table recomputes the baseline separately before comparing it with the chosen scenario. It does not overwrite the baseline values.</div>
             <div class="assumption"><b>Decision readiness</b>Day 7 checks required temperature, humidity, and vibration inputs, event coverage, and the expected 45-minute per-container cadence before presenting the local demo as ready.</div>
             <div class="assumption"><b>Evidence export</b>Day 8 exports the selected scenario offset together with baseline deltas, recommendation changes, impact labels, and the local readiness check for each container.</div>
+            <div class="assumption"><b>Review playbook</b>Day 9 converts the model result into non-executing review steps. An escalation blocks automatic market selection and requires manual resolution through an authorised process.</div>
           </div>
         </details>
       </section>
@@ -268,7 +284,7 @@
         <div class="table-wrap"><table><thead><tr><th>Market</th><th>Route type</th><th>Distance</th><th>Travel time</th><th>Quality at arrival</th><th>Time to spoilage</th><th>Shelf-life buffer</th><th>Feasibility</th><th>Value</th></tr></thead><tbody id="market-option-table"></tbody></table></div>
       </section>
       <section class="panel">
-        <div class="panel-title"><h2>Week 1–3 Day 8 data flow</h2><span id="refreshed-at" class="caption"></span></div>
+        <div class="panel-title"><h2>Week 1–3 Day 9 data flow</h2><span id="refreshed-at" class="caption"></span></div>
         <div class="pipeline" aria-label="AtmoSync pipeline architecture">
           <div class="pipeline-step"><b>1 · IoT simulator</b><span>Generates sensor JSON</span></div>
           <div class="pipeline-step"><b>2 · Kafka</b><span>Streaming topic adapter</span></div>
@@ -281,6 +297,7 @@
           <div class="pipeline-step"><b>9 · Comparison</b><span>Baseline impact evidence</span></div>
           <div class="pipeline-step"><b>10 · Readiness guard</b><span>Input quality before action</span></div>
           <div class="pipeline-step"><b>11 · Evidence export</b><span>Scenario review record</span></div>
+          <div class="pipeline-step"><b>12 · Review playbook</b><span>Non-executing next steps</span></div>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Route</th><th>Commodity</th><th>Destination</th><th>Temperature</th><th>Humidity</th><th>Last seen</th><th>Sensor status</th><th>Decision</th></tr></thead><tbody id="container-table"></tbody></table></div>
       </section>
@@ -289,7 +306,7 @@
         <p class="caption">The columns mirror the raw event fields that the Week 1 Snowflake loader persists before dbt transforms them.</p>
         <div class="table-wrap"><table><thead><tr><th>Event ID</th><th>Timestamp</th><th>Container</th><th>Route</th><th>Temperature</th><th>Humidity</th><th>Vibration</th><th>Status</th></tr></thead><tbody id="raw-table"></tbody></table></div>
       </section>
-      <p class="footer">AtmoSync · Week 3 Day 8 implementation · Local presentation mode</p>
+      <p class="footer">AtmoSync · Week 3 Day 9 implementation · Local presentation mode</p>
     </main>
     <script>
       const colors = ["#56e0de", "#81a7ff", "#ffc969"];
@@ -381,6 +398,21 @@
             <td>${check.cadence_anomaly_count}</td>
             <td>${readinessPill(check.readiness)}</td>
           </tr>`).join("");
+      }
+
+      function renderActionPlaybook(playbook) {
+        const readiness = document.getElementById("playbook-readiness");
+        readiness.className = `status ${playbook.data_readiness === "READY" ? "stable" : "monitor"}`;
+        readiness.textContent = `Data ${playbook.data_readiness.replaceAll("_", " ")}`;
+        document.getElementById("playbook-grid").innerHTML = playbook.playbook_rows.map((row) => {
+          const actionClass = row.recommendation === "ESCALATE" ? "escalate" : row.recommendation === "REROUTE" ? "reroute" : "continue";
+          return `<article class="playbook-card ${actionClass}">
+            <h3>${escapeHtml(row.container_id)} · ${escapeHtml(row.commodity)}</h3>
+            <div class="playbook-meta">${decisionPill(row.recommendation)} ${priorityPill(row.priority_status)} ${readinessPill(row.review_state)}</div>
+            <p>${escapeHtml(row.reason)}</p>
+            <ol>${row.suggested_steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
+          </article>`;
+        }).join("");
       }
 
       function drawChart(readingsByContainer) {
@@ -478,7 +510,7 @@
         document.getElementById("market-option-table").innerHTML = row.market_options.map((option) => `<tr><td><b>${escapeHtml(option.market)}</b>${option.market === row.recommended_market ? " · Selected" : ""}</td><td>${escapeHtml(option.option_type)}</td><td>${option.distance_km.toFixed(0)} km</td><td>${option.travel_hours.toFixed(1)}h</td><td>${option.quality_at_arrival_pct.toFixed(1)}%</td><td>${option.time_to_spoilage_hours.toFixed(1)}h</td><td>${option.shelf_life_buffer_hours >= 0 ? "+" : ""}${option.shelf_life_buffer_hours.toFixed(1)}h</td><td>${feasibilityPill(option.market_feasibility)}</td><td>₹${option.recoverable_value_inr_per_kg.toFixed(2)}/kg</td></tr>`).join("");
       }
 
-      function populateDashboard(data, comparison, dataQuality) {
+      function populateDashboard(data, comparison, dataQuality, playbook) {
         currentDashboardData = data;
         const scenario = data.scenario;
         document.getElementById("scenario-state").innerHTML = `<b>${escapeHtml(scenario.label)}</b><br>This recalculates the local synthetic telemetry, spoilage exposure, shelf-life estimate, and market decision. Use Reset baseline to return to the original simulated snapshot.`;
@@ -489,6 +521,7 @@
         document.getElementById("refreshed-at").textContent = `Updated ${displayTime(data.generated_at)}`;
         renderScenarioComparison(comparison);
         renderDecisionReadiness(dataQuality);
+        renderActionPlaybook(playbook);
         drawChart(data.readings_by_container);
         populateCommodityFilter(data);
         populateMarketContainerFilter(data);
@@ -504,21 +537,23 @@
         const error = document.getElementById("error");
         try {
           const query = `temperature_offset=${encodeURIComponent(scenarioTemperatureOffset)}`;
-          const [dashboardResponse, comparisonResponse, dataQualityResponse] = await Promise.all([
+          const [dashboardResponse, comparisonResponse, dataQualityResponse, playbookResponse] = await Promise.all([
             fetch(`/api/dashboard?${query}`, {cache: "no-store"}),
             fetch(`/api/scenario-comparison?${query}`, {cache: "no-store"}),
             fetch(`/api/data-quality?${query}`, {cache: "no-store"}),
+            fetch(`/api/action-playbook?${query}`, {cache: "no-store"}),
           ]);
-          const failedResponse = [dashboardResponse, comparisonResponse, dataQualityResponse].find((response) => !response.ok);
+          const failedResponse = [dashboardResponse, comparisonResponse, dataQualityResponse, playbookResponse].find((response) => !response.ok);
           if (failedResponse) {
             throw new Error(`Server returned ${failedResponse.status}`);
           }
-          const [dashboard, comparison, dataQuality] = await Promise.all([
+          const [dashboard, comparison, dataQuality, playbook] = await Promise.all([
             dashboardResponse.json(),
             comparisonResponse.json(),
             dataQualityResponse.json(),
+            playbookResponse.json(),
           ]);
-          populateDashboard(dashboard, comparison, dataQuality);
+          populateDashboard(dashboard, comparison, dataQuality, playbook);
           error.style.display = "none";
         } catch (failure) {
           error.textContent = `Dashboard data could not load: ${failure.message}`;
