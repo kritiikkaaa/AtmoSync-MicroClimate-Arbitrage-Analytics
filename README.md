@@ -44,7 +44,12 @@ The threshold must be between 0 and 100. To return to the default for the curren
 ```powershell
 Remove-Item Env:ATMOSYNC_RISK_THRESHOLD_PCT
 ```
+## Interactive dashboard
 
+Open the dashboard after running the pipeline:
+
+```powershell
+start .\reports\charts\arbitrage_dashboard.html
 ## Local data and outputs
 
 - `data/raw/`: synthetic sensor readings and mock market quotes.
