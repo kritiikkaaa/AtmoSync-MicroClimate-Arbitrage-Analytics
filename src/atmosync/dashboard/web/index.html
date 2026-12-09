@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AtmoSync | Week 3 Day 9 Analytics Dashboard</title>
+    <title>AtmoSync | Week 3 Day 10 Analytics Dashboard</title>
     <style>
       :root {
         --ink: #eaf0ff;
@@ -82,6 +82,13 @@
       .scenario-actions { display: flex; flex-wrap: wrap; gap: 8px; }
       .scenario-button { border: 1px solid rgba(86, 224, 222, .55); border-radius: 9px; padding: 10px 12px; color: #d8fffb; background: rgba(86, 224, 222, .12); cursor: pointer; font-weight: 750; }
       .scenario-button:hover { background: rgba(86, 224, 222, .23); }
+      .policy { margin: 0 0 18px; }
+      .policy-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(310px, 1fr); gap: 16px; align-items: center; }
+      .policy-state { margin: 0; color: #d6e2f4; line-height: 1.55; font-size: 14px; }
+      .policy-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .policy-control { display: grid; gap: 8px; }
+      .policy-control label { color: var(--muted); font-size: 14px; font-weight: 750; }
+      .policy-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
       .comparison { margin: 0 0 18px; }
       .comparison-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0 17px; }
       .comparison-stat { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .25); }
@@ -172,6 +179,7 @@
         .focus-card { grid-template-columns: 1fr; }
         .handoff-grid { grid-template-columns: 1fr; }
         .scenario-grid { grid-template-columns: 1fr; }
+        .policy-grid { grid-template-columns: 1fr; }
         .comparison-summary { grid-template-columns: 1fr; }
         .readiness-summary { grid-template-columns: 1fr; }
         .playbook-grid { grid-template-columns: 1fr; }
@@ -190,15 +198,19 @@
         <div>
           <p class="eyebrow">Infotact Solutions · Data Analytics</p>
           <h1>Test how micro-climate stress changes the decision.</h1>
-          <p class="subhead">Week 3, Day 9 turns each model outcome into a clear reviewer checklist without executing a reroute, contacting a market, or placing an operational order.</p>
+          <p class="subhead">Week 3, Day 10 makes reroute and shelf-life policy assumptions visible, bounded, and testable against the same local synthetic telemetry.</p>
         </div>
         <button class="refresh" type="button" onclick="loadDashboard()">↻ Refresh demo</button>
       </section>
-      <div class="notice"><strong>Day 9 scope:</strong><span>This playbook provides local prototype review guidance only. It does not execute a reroute, contact any party, or replace authorised operational review.</span></div>
+      <div class="notice"><strong>Day 10 scope:</strong><span>This is a bounded local policy-sensitivity exercise. Changing a slider updates the prototype model assumptions only; it does not modify a real trading policy or execute an operational action.</span></div>
       <div id="error"></div>
       <section class="panel scenario">
         <div class="panel-title"><h2>Temperature stress test</h2><span class="status monitor">What-if scenario</span></div>
         <div class="scenario-grid"><p id="scenario-state" class="scenario-state"></p><div class="scenario-control"><label for="temperature-offset">Apply temperature offset: <span id="temperature-offset-value">+0°C</span></label><input id="temperature-offset" type="range" min="0" max="5" step="1" value="0"><div class="scenario-actions"><button class="scenario-button" type="button" onclick="applyScenario()">Apply stress test</button><button class="reset" type="button" onclick="resetScenario()">Reset baseline</button></div></div></div>
+      </section>
+      <section class="panel policy">
+        <div class="panel-title"><h2>Policy sensitivity</h2><span class="status monitor">Day 10 assumptions</span></div>
+        <div class="policy-grid"><p id="policy-state" class="policy-state"></p><div class="policy-controls"><div class="policy-control"><label for="reroute-gain">Minimum reroute gain: <span id="reroute-gain-value">₹3/kg</span></label><input id="reroute-gain" type="range" min="0" max="10" step="1" value="3"></div><div class="policy-control"><label for="shelf-buffer">Minimum shelf-life buffer: <span id="shelf-buffer-value">2h</span></label><input id="shelf-buffer" type="range" min="0" max="12" step="1" value="2"></div><div class="policy-actions"><button class="scenario-button" type="button" onclick="applyPolicy()">Apply policy assumptions</button><button class="reset" type="button" onclick="resetPolicy()">Reset default policy</button></div></div></div>
       </section>
       <section class="panel comparison" aria-live="polite">
         <div class="panel-title"><h2>Baseline vs scenario impact</h2><span class="status cold">Day 6 comparison</span></div>
@@ -243,7 +255,7 @@
         </article>
       </section>
       <section class="panel" style="margin-bottom:18px">
-        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 9</span></div>
+        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 10</span></div>
         <p class="caption">Current quality is reduced by observation time and above-threshold temperature/humidity exposure. Market value is then adjusted for remaining quality, travel time, price, and handling cost.</p>
         <div class="filters" aria-label="Decision queue filters">
           <label class="filter">Action
@@ -259,7 +271,7 @@
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Quality now</th><th>Remaining shelf life</th><th>Temperature exposure</th><th>Primary market value</th><th>Best market</th><th>Best value</th><th>Margin</th><th>Action</th></tr></thead><tbody id="recommendation-table"></tbody></table></div>
         <details>
-          <summary>Show Day 9 model assumptions</summary>
+          <summary>Show Day 10 model assumptions</summary>
           <div class="assumptions">
             <div class="assumption"><b>Sensor cadence</b>The simulator emits one event every 15 minutes and cycles through three containers, so each individual container is expected every 45 minutes. The model aggregates temperature and humidity above each commodity’s configured limit.</div>
             <div class="assumption"><b>Decision threshold</b>A secondary market is marked <em>REROUTE</em> only when it improves projected recoverable value by at least ₹3/kg.</div>
@@ -269,6 +281,7 @@
             <div class="assumption"><b>Decision readiness</b>Day 7 checks required temperature, humidity, and vibration inputs, event coverage, and the expected 45-minute per-container cadence before presenting the local demo as ready.</div>
             <div class="assumption"><b>Evidence export</b>Day 8 exports the selected scenario offset together with baseline deltas, recommendation changes, impact labels, and the local readiness check for each container.</div>
             <div class="assumption"><b>Review playbook</b>Day 9 converts the model result into non-executing review steps. An escalation blocks automatic market selection and requires manual resolution through an authorised process.</div>
+            <div class="assumption"><b>Policy sensitivity</b>Day 10 applies the selected reroute-value threshold and shelf-life buffer consistently to the local dashboard, comparison, playbook, and CSV exports. Default values are ₹3/kg and two hours.</div>
           </div>
         </details>
       </section>
@@ -284,7 +297,7 @@
         <div class="table-wrap"><table><thead><tr><th>Market</th><th>Route type</th><th>Distance</th><th>Travel time</th><th>Quality at arrival</th><th>Time to spoilage</th><th>Shelf-life buffer</th><th>Feasibility</th><th>Value</th></tr></thead><tbody id="market-option-table"></tbody></table></div>
       </section>
       <section class="panel">
-        <div class="panel-title"><h2>Week 1–3 Day 9 data flow</h2><span id="refreshed-at" class="caption"></span></div>
+        <div class="panel-title"><h2>Week 1–3 Day 10 data flow</h2><span id="refreshed-at" class="caption"></span></div>
         <div class="pipeline" aria-label="AtmoSync pipeline architecture">
           <div class="pipeline-step"><b>1 · IoT simulator</b><span>Generates sensor JSON</span></div>
           <div class="pipeline-step"><b>2 · Kafka</b><span>Streaming topic adapter</span></div>
@@ -298,6 +311,7 @@
           <div class="pipeline-step"><b>10 · Readiness guard</b><span>Input quality before action</span></div>
           <div class="pipeline-step"><b>11 · Evidence export</b><span>Scenario review record</span></div>
           <div class="pipeline-step"><b>12 · Review playbook</b><span>Non-executing next steps</span></div>
+          <div class="pipeline-step"><b>13 · Policy sensitivity</b><span>Testable model assumptions</span></div>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Route</th><th>Commodity</th><th>Destination</th><th>Temperature</th><th>Humidity</th><th>Last seen</th><th>Sensor status</th><th>Decision</th></tr></thead><tbody id="container-table"></tbody></table></div>
       </section>
@@ -306,7 +320,7 @@
         <p class="caption">The columns mirror the raw event fields that the Week 1 Snowflake loader persists before dbt transforms them.</p>
         <div class="table-wrap"><table><thead><tr><th>Event ID</th><th>Timestamp</th><th>Container</th><th>Route</th><th>Temperature</th><th>Humidity</th><th>Vibration</th><th>Status</th></tr></thead><tbody id="raw-table"></tbody></table></div>
       </section>
-      <p class="footer">AtmoSync · Week 3 Day 9 implementation · Local presentation mode</p>
+      <p class="footer">AtmoSync · Week 3 Day 10 implementation · Local presentation mode</p>
     </main>
     <script>
       const colors = ["#56e0de", "#81a7ff", "#ffc969"];
@@ -323,6 +337,8 @@
       let currentComparisonData = null;
       let currentDataQuality = null;
       let scenarioTemperatureOffset = 0;
+      let rerouteMinimumGain = 3;
+      let minimumShelfLifeBuffer = 2;
 
       function updateTemperatureOffsetLabel() {
         const offset = Number(document.getElementById("temperature-offset").value);
@@ -339,6 +355,36 @@
         scenarioTemperatureOffset = 0;
         updateTemperatureOffsetLabel();
         loadDashboard();
+      }
+
+      function updatePolicyLabels() {
+        const rerouteGain = Number(document.getElementById("reroute-gain").value);
+        const shelfBuffer = Number(document.getElementById("shelf-buffer").value);
+        document.getElementById("reroute-gain-value").textContent = `₹${rerouteGain}/kg`;
+        document.getElementById("shelf-buffer-value").textContent = `${shelfBuffer}h`;
+      }
+
+      function applyPolicy() {
+        rerouteMinimumGain = Number(document.getElementById("reroute-gain").value);
+        minimumShelfLifeBuffer = Number(document.getElementById("shelf-buffer").value);
+        loadDashboard();
+      }
+
+      function resetPolicy() {
+        rerouteMinimumGain = 3;
+        minimumShelfLifeBuffer = 2;
+        document.getElementById("reroute-gain").value = "3";
+        document.getElementById("shelf-buffer").value = "2";
+        updatePolicyLabels();
+        loadDashboard();
+      }
+
+      function dashboardQuery() {
+        return new URLSearchParams({
+          temperature_offset: scenarioTemperatureOffset,
+          reroute_minimum_gain: rerouteMinimumGain,
+          minimum_shelf_life_buffer: minimumShelfLifeBuffer,
+        }).toString();
       }
 
       function formatDelta(value, unit) {
@@ -513,7 +559,14 @@
       function populateDashboard(data, comparison, dataQuality, playbook) {
         currentDashboardData = data;
         const scenario = data.scenario;
+        const policy = data.policy;
+        rerouteMinimumGain = Number(policy.reroute_minimum_gain_inr_per_kg);
+        minimumShelfLifeBuffer = Number(policy.minimum_shelf_life_buffer_hours);
+        document.getElementById("reroute-gain").value = String(rerouteMinimumGain);
+        document.getElementById("shelf-buffer").value = String(minimumShelfLifeBuffer);
+        updatePolicyLabels();
         document.getElementById("scenario-state").innerHTML = `<b>${escapeHtml(scenario.label)}</b><br>This recalculates the local synthetic telemetry, spoilage exposure, shelf-life estimate, and market decision. Use Reset baseline to return to the original simulated snapshot.`;
+        document.getElementById("policy-state").innerHTML = `<b>Current local policy:</b> reroute only when it improves estimated value by at least <b>₹${rerouteMinimumGain.toFixed(1)}/kg</b>, and select a market only when it retains at least <b>${minimumShelfLifeBuffer.toFixed(1)} hours</b> before estimated spoilage. These settings apply to all local outputs and exports.`;
         document.getElementById("metric-readings").textContent = data.total_readings;
         document.getElementById("metric-risk-events").textContent = data.at_risk_events;
         document.getElementById("metric-urgent-decisions").textContent = data.urgent_decisions;
@@ -536,7 +589,7 @@
       async function loadDashboard() {
         const error = document.getElementById("error");
         try {
-          const query = `temperature_offset=${encodeURIComponent(scenarioTemperatureOffset)}`;
+          const query = dashboardQuery();
           const [dashboardResponse, comparisonResponse, dataQualityResponse, playbookResponse] = await Promise.all([
             fetch(`/api/dashboard?${query}`, {cache: "no-store"}),
             fetch(`/api/scenario-comparison?${query}`, {cache: "no-store"}),
@@ -568,7 +621,7 @@
       }
       function downloadDecisionReport() {
         const link = document.createElement("a");
-        link.href = `/api/decision-report.csv?temperature_offset=${encodeURIComponent(scenarioTemperatureOffset)}`;
+        link.href = `/api/decision-report.csv?${dashboardQuery()}`;
         link.download = "atmosync-decision-report.csv";
         document.body.appendChild(link);
         link.click();
@@ -576,7 +629,7 @@
       }
       function downloadScenarioComparisonReport() {
         const link = document.createElement("a");
-        link.href = `/api/scenario-comparison-report.csv?temperature_offset=${encodeURIComponent(scenarioTemperatureOffset)}`;
+        link.href = `/api/scenario-comparison-report.csv?${dashboardQuery()}`;
         link.download = "atmosync-scenario-comparison-report.csv";
         document.body.appendChild(link);
         link.click();
@@ -587,7 +640,10 @@
       });
       document.getElementById("market-container-filter").addEventListener("change", renderMarketExplorer);
       document.getElementById("temperature-offset").addEventListener("input", updateTemperatureOffsetLabel);
+      document.getElementById("reroute-gain").addEventListener("input", updatePolicyLabels);
+      document.getElementById("shelf-buffer").addEventListener("input", updatePolicyLabels);
       updateTemperatureOffsetLabel();
+      updatePolicyLabels();
       loadDashboard();
     </script>
   </body>

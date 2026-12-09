@@ -175,6 +175,7 @@ def build_arbitrage_recommendation(
     options: Iterable[MarketOption] = MARKET_OPTIONS,
     rules: Mapping[str, CommodityRule] = COMMODITY_RULES,
     reroute_minimum_gain_inr_per_kg: float = 3.0,
+    minimum_shelf_life_buffer_hours: float = 2.0,
 ) -> dict[str, object]:
     """Compare the primary market to alternatives and return a recommendation."""
 
@@ -184,7 +185,12 @@ def build_arbitrage_recommendation(
     rule = rules[commodity_key]
     spoilage = calculate_spoilage_pressure(readings, rule)
     evaluated_options = [
-        evaluate_market_option(option, float(spoilage["quality_now_pct"]), rule)
+        evaluate_market_option(
+            option,
+            float(spoilage["quality_now_pct"]),
+            rule,
+            minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+        )
         for option in options
         if option.container_id == container_id
     ]
@@ -205,6 +211,7 @@ def build_arbitrage_recommendation(
         and best["option_type"] == "secondary"
         and arbitrage_margin >= reroute_minimum_gain_inr_per_kg
     )
+    selected_option = best if should_reroute else primary
     spoilage_risk_score = max(0.0, min(100.0, 100.0 - float(spoilage["quality_now_pct"])))
     priority_status = (
         "URGENT"
@@ -213,6 +220,11 @@ def build_arbitrage_recommendation(
         if spoilage_risk_score >= 35.0
         else "STABLE"
     )
+    buffer_label = (
+        "two-hour"
+        if minimum_shelf_life_buffer_hours == 2.0
+        else f"{minimum_shelf_life_buffer_hours:g}-hour"
+    )
 
     return {
         "container_id": container_id,
@@ -220,11 +232,11 @@ def build_arbitrage_recommendation(
         **spoilage,
         "primary_market": primary["market"],
         "primary_value_inr_per_kg": primary["recoverable_value_inr_per_kg"],
-        "recommended_market": best["market"],
-        "recommended_market_feasibility": best["market_feasibility"],
-        "time_to_spoilage_hours": best["time_to_spoilage_hours"],
-        "recommended_shelf_life_buffer_hours": best["shelf_life_buffer_hours"],
-        "recommended_value_inr_per_kg": best["recoverable_value_inr_per_kg"],
+        "recommended_market": selected_option["market"],
+        "recommended_market_feasibility": selected_option["market_feasibility"],
+        "time_to_spoilage_hours": selected_option["time_to_spoilage_hours"],
+        "recommended_shelf_life_buffer_hours": selected_option["shelf_life_buffer_hours"],
+        "recommended_value_inr_per_kg": selected_option["recoverable_value_inr_per_kg"],
         "arbitrage_margin_inr_per_kg": round(arbitrage_margin, 2),
         "recommendation": (
             "ESCALATE" if no_feasible_market else "REROUTE" if should_reroute else "CONTINUE"
@@ -232,10 +244,15 @@ def build_arbitrage_recommendation(
         "spoilage_risk_score": round(spoilage_risk_score, 2),
         "priority_status": priority_status,
         "reason": (
-            "No configured market can meet the two-hour shelf-life buffer; escalate for manual intervention."
+            f"No configured market can meet the {buffer_label} shelf-life buffer; escalate for manual intervention."
             if no_feasible_market
             else "Secondary market protects more estimated value after quality and handling costs."
             if should_reroute
+            else (
+                "Secondary market has a better estimated value, but it does not meet the selected "
+                "reroute-gain threshold; retain the primary market."
+            )
+            if best["option_type"] == "secondary"
             else "Primary market remains the best estimated value under the Day 1 assumptions."
         ),
         "market_options": evaluated_options,

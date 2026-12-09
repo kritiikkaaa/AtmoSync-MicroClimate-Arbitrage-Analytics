@@ -3,7 +3,7 @@
 This browser view uses the project's deterministic simulator so it is useful in
 a classroom/demo setting without Kafka, Snowflake, or Superset credentials. It
 does not replace the documented Superset integration; it is an honest local
-presentation layer for the implemented Week 1–3 Day 9 data contract.
+presentation layer for the implemented Week 1–3 Day 10 data contract.
 """
 
 from __future__ import annotations
@@ -29,10 +29,16 @@ from atmosync.simulation.sensor_simulator import (
 WEB_DIRECTORY = Path(__file__).with_name("web")
 DEFAULT_EVENT_COUNT = 135
 MAX_SCENARIO_TEMPERATURE_OFFSET_C = 5.0
+DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG = 3.0
+MAX_REROUTE_MINIMUM_GAIN_INR_PER_KG = 10.0
+DEFAULT_MINIMUM_SHELF_LIFE_BUFFER_HOURS = 2.0
+MAX_MINIMUM_SHELF_LIFE_BUFFER_HOURS = 12.0
 REQUIRED_TELEMETRY_FIELDS = ("temperature_c", "humidity_pct", "vibration_g")
 DECISION_REPORT_FIELDS = (
     "generated_at",
     "temperature_offset_c",
+    "reroute_minimum_gain_inr_per_kg",
+    "minimum_shelf_life_buffer_hours",
     "priority_rank",
     "container_id",
     "commodity",
@@ -53,6 +59,8 @@ DECISION_REPORT_FIELDS = (
 SCENARIO_COMPARISON_REPORT_FIELDS = (
     "generated_at",
     "temperature_offset_c",
+    "reroute_minimum_gain_inr_per_kg",
+    "minimum_shelf_life_buffer_hours",
     "overall_readiness",
     "container_id",
     "commodity",
@@ -85,7 +93,10 @@ def _temperature_status(temperature_c: float) -> str:
 
 
 def create_dashboard_snapshot(
-    event_count: int = DEFAULT_EVENT_COUNT, temperature_offset_c: float = 0.0
+    event_count: int = DEFAULT_EVENT_COUNT,
+    temperature_offset_c: float = 0.0,
+    reroute_minimum_gain_inr_per_kg: float = DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG,
+    minimum_shelf_life_buffer_hours: float = DEFAULT_MINIMUM_SHELF_LIFE_BUFFER_HOURS,
 ) -> dict[str, object]:
     """Create browser-ready telemetry, health, and scenario data."""
 
@@ -94,6 +105,16 @@ def create_dashboard_snapshot(
     if not 0.0 <= temperature_offset_c <= MAX_SCENARIO_TEMPERATURE_OFFSET_C:
         raise ValueError(
             f"temperature_offset_c must be between 0 and {MAX_SCENARIO_TEMPERATURE_OFFSET_C}"
+        )
+    if not 0.0 <= reroute_minimum_gain_inr_per_kg <= MAX_REROUTE_MINIMUM_GAIN_INR_PER_KG:
+        raise ValueError(
+            "reroute_minimum_gain_inr_per_kg must be between 0 and "
+            f"{MAX_REROUTE_MINIMUM_GAIN_INR_PER_KG}"
+        )
+    if not 0.0 <= minimum_shelf_life_buffer_hours <= MAX_MINIMUM_SHELF_LIFE_BUFFER_HOURS:
+        raise ValueError(
+            "minimum_shelf_life_buffer_hours must be between 0 and "
+            f"{MAX_MINIMUM_SHELF_LIFE_BUFFER_HOURS}"
         )
 
     start_time = datetime.now(timezone.utc) - timedelta(
@@ -154,6 +175,8 @@ def create_dashboard_snapshot(
             profile.container_id,
             profile.commodity,
             readings_by_container[profile.container_id],
+            reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+            minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
         )
         recommendations.append(recommendation)
         containers.append(
@@ -185,13 +208,21 @@ def create_dashboard_snapshot(
         recommendation["priority_rank"] = rank
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "mode": "Local review demo — simulated telemetry and Week 3 Day 9 playbook model",
+        "mode": "Local review demo — simulated telemetry and Week 3 Day 10 policy-sensitivity model",
         "scenario": {
             "temperature_offset_c": round(temperature_offset_c, 1),
             "label": (
                 "Baseline scenario"
                 if temperature_offset_c == 0
                 else f"Stress test: +{temperature_offset_c:.1f}°C applied to all simulated readings"
+            ),
+        },
+        "policy": {
+            "reroute_minimum_gain_inr_per_kg": round(
+                reroute_minimum_gain_inr_per_kg, 1
+            ),
+            "minimum_shelf_life_buffer_hours": round(
+                minimum_shelf_life_buffer_hours, 1
             ),
         },
         "total_readings": len(events),
@@ -221,10 +252,18 @@ def create_dashboard_snapshot(
     }
 
 
-def create_data_quality_summary(temperature_offset_c: float = 0.0) -> dict[str, object]:
+def create_data_quality_summary(
+    temperature_offset_c: float = 0.0,
+    reroute_minimum_gain_inr_per_kg: float = DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG,
+    minimum_shelf_life_buffer_hours: float = DEFAULT_MINIMUM_SHELF_LIFE_BUFFER_HOURS,
+) -> dict[str, object]:
     """Check whether local telemetry inputs are complete enough for a demo decision."""
 
-    snapshot = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
+    snapshot = create_dashboard_snapshot(
+        temperature_offset_c=temperature_offset_c,
+        reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+        minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+    )
     readings_by_container = snapshot["readings_by_container"]
     assert isinstance(readings_by_container, dict)
     expected_readings = max(len(readings) for readings in readings_by_container.values())
@@ -286,6 +325,7 @@ def create_data_quality_summary(temperature_offset_c: float = 0.0) -> dict[str, 
     return {
         "generated_at": snapshot["generated_at"],
         "scenario": snapshot["scenario"],
+        "policy": snapshot["policy"],
         "readiness": "READY" if containers_ready == len(container_checks) else "REVIEW_DATA",
         "containers_ready": containers_ready,
         "container_count": len(container_checks),
@@ -295,11 +335,23 @@ def create_data_quality_summary(temperature_offset_c: float = 0.0) -> dict[str, 
     }
 
 
-def create_scenario_comparison(temperature_offset_c: float = 0.0) -> dict[str, object]:
+def create_scenario_comparison(
+    temperature_offset_c: float = 0.0,
+    reroute_minimum_gain_inr_per_kg: float = DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG,
+    minimum_shelf_life_buffer_hours: float = DEFAULT_MINIMUM_SHELF_LIFE_BUFFER_HOURS,
+) -> dict[str, object]:
     """Compare the selected synthetic scenario with an untouched baseline."""
 
-    baseline = create_dashboard_snapshot(temperature_offset_c=0.0)
-    scenario = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
+    baseline = create_dashboard_snapshot(
+        temperature_offset_c=0.0,
+        reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+        minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+    )
+    scenario = create_dashboard_snapshot(
+        temperature_offset_c=temperature_offset_c,
+        reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+        minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+    )
     baseline_recommendations = {
         str(row["container_id"]): row for row in baseline["recommendations"]
     }
@@ -367,6 +419,7 @@ def create_scenario_comparison(temperature_offset_c: float = 0.0) -> dict[str, o
             "at_risk_events": scenario["at_risk_events"],
             "urgent_decisions": scenario["urgent_decisions"],
         },
+        "policy": scenario["policy"],
         "decision_changes": sum(
             1
             for row in comparison_rows
@@ -377,11 +430,23 @@ def create_scenario_comparison(temperature_offset_c: float = 0.0) -> dict[str, o
     }
 
 
-def create_action_playbook(temperature_offset_c: float = 0.0) -> dict[str, object]:
+def create_action_playbook(
+    temperature_offset_c: float = 0.0,
+    reroute_minimum_gain_inr_per_kg: float = DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG,
+    minimum_shelf_life_buffer_hours: float = DEFAULT_MINIMUM_SHELF_LIFE_BUFFER_HOURS,
+) -> dict[str, object]:
     """Translate local model outcomes into non-executing reviewer checklists."""
 
-    snapshot = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
-    data_quality = create_data_quality_summary(temperature_offset_c=temperature_offset_c)
+    snapshot = create_dashboard_snapshot(
+        temperature_offset_c=temperature_offset_c,
+        reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+        minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+    )
+    data_quality = create_data_quality_summary(
+        temperature_offset_c=temperature_offset_c,
+        reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+        minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+    )
     playbook_rows = []
     for recommendation in snapshot["recommendations"]:
         action = str(recommendation["recommendation"])
@@ -421,6 +486,7 @@ def create_action_playbook(temperature_offset_c: float = 0.0) -> dict[str, objec
     return {
         "generated_at": snapshot["generated_at"],
         "scenario": snapshot["scenario"],
+        "policy": snapshot["policy"],
         "data_readiness": data_quality["readiness"],
         "playbook_rows": playbook_rows,
     }
@@ -432,16 +498,30 @@ def create_decision_report_rows(snapshot: dict[str, object]) -> list[dict[str, o
     generated_at = snapshot["generated_at"]
     recommendations = snapshot["recommendations"]
     scenario = snapshot["scenario"]
+    policy = snapshot["policy"]
     assert isinstance(recommendations, list)
     assert isinstance(scenario, dict)
+    assert isinstance(policy, dict)
     return [
         {
             "generated_at": generated_at,
             "temperature_offset_c": scenario["temperature_offset_c"],
+            "reroute_minimum_gain_inr_per_kg": policy[
+                "reroute_minimum_gain_inr_per_kg"
+            ],
+            "minimum_shelf_life_buffer_hours": policy[
+                "minimum_shelf_life_buffer_hours"
+            ],
             **{
                 field: recommendation[field]
                 for field in DECISION_REPORT_FIELDS
-                if field not in {"generated_at", "temperature_offset_c"}
+                if field
+                not in {
+                    "generated_at",
+                    "temperature_offset_c",
+                    "reroute_minimum_gain_inr_per_kg",
+                    "minimum_shelf_life_buffer_hours",
+                }
             },
         }
         for recommendation in recommendations
@@ -460,23 +540,41 @@ def create_decision_report_csv(snapshot: dict[str, object]) -> str:
 
 def create_scenario_comparison_report_rows(
     temperature_offset_c: float = 0.0,
+    reroute_minimum_gain_inr_per_kg: float = DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG,
+    minimum_shelf_life_buffer_hours: float = DEFAULT_MINIMUM_SHELF_LIFE_BUFFER_HOURS,
 ) -> list[dict[str, object]]:
     """Create an auditable baseline-versus-scenario evidence record."""
 
-    comparison = create_scenario_comparison(temperature_offset_c=temperature_offset_c)
-    data_quality = create_data_quality_summary(temperature_offset_c=temperature_offset_c)
+    comparison = create_scenario_comparison(
+        temperature_offset_c=temperature_offset_c,
+        reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+        minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+    )
+    data_quality = create_data_quality_summary(
+        temperature_offset_c=temperature_offset_c,
+        reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+        minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+    )
     checks_by_container = {
         str(check["container_id"]): check for check in data_quality["container_checks"]
     }
     scenario = comparison["scenario"]
     assert isinstance(scenario, dict)
     scenario_metadata = scenario["scenario"]
+    policy = comparison["policy"]
     assert isinstance(scenario_metadata, dict)
+    assert isinstance(policy, dict)
 
     return [
         {
             "generated_at": comparison["generated_at"],
             "temperature_offset_c": scenario_metadata["temperature_offset_c"],
+            "reroute_minimum_gain_inr_per_kg": policy[
+                "reroute_minimum_gain_inr_per_kg"
+            ],
+            "minimum_shelf_life_buffer_hours": policy[
+                "minimum_shelf_life_buffer_hours"
+            ],
             "overall_readiness": data_quality["readiness"],
             "container_id": row["container_id"],
             "commodity": row["commodity"],
@@ -510,13 +608,23 @@ def create_scenario_comparison_report_rows(
     ]
 
 
-def create_scenario_comparison_report_csv(temperature_offset_c: float = 0.0) -> str:
+def create_scenario_comparison_report_csv(
+    temperature_offset_c: float = 0.0,
+    reroute_minimum_gain_inr_per_kg: float = DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG,
+    minimum_shelf_life_buffer_hours: float = DEFAULT_MINIMUM_SHELF_LIFE_BUFFER_HOURS,
+) -> str:
     """Serialize the Day 8 scenario evidence record as a standard CSV."""
 
     output = io.StringIO(newline="")
     writer = csv.DictWriter(output, fieldnames=SCENARIO_COMPARISON_REPORT_FIELDS)
     writer.writeheader()
-    writer.writerows(create_scenario_comparison_report_rows(temperature_offset_c))
+    writer.writerows(
+        create_scenario_comparison_report_rows(
+            temperature_offset_c,
+            reroute_minimum_gain_inr_per_kg,
+            minimum_shelf_life_buffer_hours,
+        )
+    )
     return output.getvalue()
 
 
@@ -538,14 +646,35 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             "/api/action-playbook",
         }:
             try:
-                temperature_offset_c = float(
-                    parse_qs(request.query).get("temperature_offset", ["0"])[0]
+                query = parse_qs(request.query)
+                temperature_offset_c = float(query.get("temperature_offset", ["0"])[0])
+                reroute_minimum_gain_inr_per_kg = float(
+                    query.get(
+                        "reroute_minimum_gain",
+                        [str(DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG)],
+                    )[0]
+                )
+                minimum_shelf_life_buffer_hours = float(
+                    query.get(
+                        "minimum_shelf_life_buffer",
+                        [str(DEFAULT_MINIMUM_SHELF_LIFE_BUFFER_HOURS)],
+                    )[0]
+                )
+                create_dashboard_snapshot(
+                    event_count=len(CONTAINER_PROFILES) * 2,
+                    temperature_offset_c=temperature_offset_c,
+                    reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+                    minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
                 )
             except ValueError as exc:
                 self.send_error(HTTPStatus.BAD_REQUEST, str(exc))
                 return
         if request_path == "/api/dashboard":
-            snapshot = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
+            snapshot = create_dashboard_snapshot(
+                temperature_offset_c=temperature_offset_c,
+                reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+                minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+            )
             payload = json.dumps(snapshot, separators=(",", ":")).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -555,7 +684,11 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.wfile.write(payload)
             return
         if request_path == "/api/decision-report.csv":
-            snapshot = create_dashboard_snapshot(temperature_offset_c=temperature_offset_c)
+            snapshot = create_dashboard_snapshot(
+                temperature_offset_c=temperature_offset_c,
+                reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+                minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+            )
             payload = create_decision_report_csv(snapshot).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/csv; charset=utf-8")
@@ -566,7 +699,11 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.wfile.write(payload)
             return
         if request_path == "/api/scenario-comparison":
-            comparison = create_scenario_comparison(temperature_offset_c=temperature_offset_c)
+            comparison = create_scenario_comparison(
+                temperature_offset_c=temperature_offset_c,
+                reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+                minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+            )
             payload = json.dumps(comparison, separators=(",", ":")).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -576,7 +713,11 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.wfile.write(payload)
             return
         if request_path == "/api/data-quality":
-            data_quality = create_data_quality_summary(temperature_offset_c=temperature_offset_c)
+            data_quality = create_data_quality_summary(
+                temperature_offset_c=temperature_offset_c,
+                reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+                minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+            )
             payload = json.dumps(data_quality, separators=(",", ":")).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -586,7 +727,11 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.wfile.write(payload)
             return
         if request_path == "/api/scenario-comparison-report.csv":
-            payload = create_scenario_comparison_report_csv(temperature_offset_c).encode("utf-8")
+            payload = create_scenario_comparison_report_csv(
+                temperature_offset_c,
+                reroute_minimum_gain_inr_per_kg,
+                minimum_shelf_life_buffer_hours,
+            ).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/csv; charset=utf-8")
             self.send_header(
@@ -599,7 +744,11 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.wfile.write(payload)
             return
         if request_path == "/api/action-playbook":
-            playbook = create_action_playbook(temperature_offset_c=temperature_offset_c)
+            playbook = create_action_playbook(
+                temperature_offset_c=temperature_offset_c,
+                reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+                minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+            )
             payload = json.dumps(playbook, separators=(",", ":")).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json; charset=utf-8")

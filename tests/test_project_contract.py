@@ -116,6 +116,26 @@ class ProjectContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             create_dashboard_snapshot(temperature_offset_c=6.0)
 
+    def test_policy_sensitivity_uses_the_selected_reroute_threshold(self) -> None:
+        baseline = create_dashboard_snapshot()
+        stricter_policy = create_dashboard_snapshot(reroute_minimum_gain_inr_per_kg=10.0)
+        baseline_a = next(
+            row for row in baseline["recommendations"] if row["container_id"] == "CONT-A-AVO-001"
+        )
+        stricter_a = next(
+            row
+            for row in stricter_policy["recommendations"]
+            if row["container_id"] == "CONT-A-AVO-001"
+        )
+
+        self.assertEqual(baseline["policy"]["reroute_minimum_gain_inr_per_kg"], 3.0)
+        self.assertEqual(stricter_policy["policy"]["reroute_minimum_gain_inr_per_kg"], 10.0)
+        self.assertEqual(baseline_a["recommendation"], "REROUTE")
+        self.assertEqual(stricter_a["recommendation"], "CONTINUE")
+        self.assertEqual(stricter_a["recommended_market"], "Bengaluru")
+        with self.assertRaises(ValueError):
+            create_dashboard_snapshot(reroute_minimum_gain_inr_per_kg=11.0)
+
     def test_local_telemetry_quality_is_ready_for_the_demo_decision(self) -> None:
         quality = create_data_quality_summary(temperature_offset_c=4.0)
 
