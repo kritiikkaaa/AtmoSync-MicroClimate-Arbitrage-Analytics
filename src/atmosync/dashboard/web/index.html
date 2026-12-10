@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AtmoSync | Week 3 Day 10 Analytics Dashboard</title>
+    <title>AtmoSync | Week 3 Day 11 Analytics Dashboard</title>
     <style>
       :root {
         --ink: #eaf0ff;
@@ -89,6 +89,13 @@
       .policy-control { display: grid; gap: 8px; }
       .policy-control label { color: var(--muted); font-size: 14px; font-weight: 750; }
       .policy-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+      .manifest { margin: 0 0 18px; }
+      .manifest-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+      .manifest-stat { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .25); }
+      .manifest-stat span { display: block; color: var(--muted); font-size: 12px; }
+      .manifest-stat b { display: block; margin-top: 5px; font-size: 14px; overflow-wrap: anywhere; }
+      .manifest-fingerprint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; }
+      .manifest-fingerprint code { padding: 7px 10px; color: #c7fff3; border: 1px solid rgba(86, 224, 222, .35); border-radius: 8px; background: rgba(86, 224, 222, .08); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; letter-spacing: .04em; }
       .comparison { margin: 0 0 18px; }
       .comparison-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0 17px; }
       .comparison-stat { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .25); }
@@ -180,6 +187,7 @@
         .handoff-grid { grid-template-columns: 1fr; }
         .scenario-grid { grid-template-columns: 1fr; }
         .policy-grid { grid-template-columns: 1fr; }
+        .manifest-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .comparison-summary { grid-template-columns: 1fr; }
         .readiness-summary { grid-template-columns: 1fr; }
         .playbook-grid { grid-template-columns: 1fr; }
@@ -197,12 +205,12 @@
       <section class="hero">
         <div>
           <p class="eyebrow">Infotact Solutions · Data Analytics</p>
-          <h1>Test how micro-climate stress changes the decision.</h1>
-          <p class="subhead">Week 3, Day 10 makes reroute and shelf-life policy assumptions visible, bounded, and testable against the same local synthetic telemetry.</p>
+          <h1>Test the decision and record its local configuration.</h1>
+          <p class="subhead">Week 3, Day 11 adds a reproducibility manifest so each local synthetic scenario and policy setting can be identified consistently in the dashboard and its CSV evidence.</p>
         </div>
         <button class="refresh" type="button" onclick="loadDashboard()">↻ Refresh demo</button>
       </section>
-      <div class="notice"><strong>Day 10 scope:</strong><span>This is a bounded local policy-sensitivity exercise. Changing a slider updates the prototype model assumptions only; it does not modify a real trading policy or execute an operational action.</span></div>
+      <div class="notice"><strong>Day 11 scope:</strong><span>This is a bounded local reproducibility exercise. The fingerprint identifies the prototype configuration only; it does not represent live data, a production deployment, or an executed operational action.</span></div>
       <div id="error"></div>
       <section class="panel scenario">
         <div class="panel-title"><h2>Temperature stress test</h2><span class="status monitor">What-if scenario</span></div>
@@ -212,12 +220,18 @@
         <div class="panel-title"><h2>Policy sensitivity</h2><span class="status monitor">Day 10 assumptions</span></div>
         <div class="policy-grid"><p id="policy-state" class="policy-state"></p><div class="policy-controls"><div class="policy-control"><label for="reroute-gain">Minimum reroute gain: <span id="reroute-gain-value">₹3/kg</span></label><input id="reroute-gain" type="range" min="0" max="10" step="1" value="3"></div><div class="policy-control"><label for="shelf-buffer">Minimum shelf-life buffer: <span id="shelf-buffer-value">2h</span></label><input id="shelf-buffer" type="range" min="0" max="12" step="1" value="2"></div><div class="policy-actions"><button class="scenario-button" type="button" onclick="applyPolicy()">Apply policy assumptions</button><button class="reset" type="button" onclick="resetPolicy()">Reset default policy</button></div></div></div>
       </section>
+      <section class="panel manifest" aria-live="polite">
+        <div class="panel-title"><h2>Review run manifest</h2><span class="status stable">Day 11 evidence</span></div>
+        <p class="caption">The manifest records the local synthetic simulator configuration, chosen stress scenario, and selected policy. Its fingerprint is written into both CSV exports so the review context can be matched later.</p>
+        <div id="manifest-summary" class="manifest-summary"></div>
+        <div class="manifest-fingerprint"><span>Configuration fingerprint</span><code id="manifest-fingerprint">Loading…</code></div>
+      </section>
       <section class="panel comparison" aria-live="polite">
         <div class="panel-title"><h2>Baseline vs scenario impact</h2><span class="status cold">Day 6 comparison</span></div>
         <p class="caption">Every row compares the selected stress-test output with the same local synthetic baseline. Negative quality and shelf-life deltas indicate deterioration; positive risk deltas indicate increased spoilage pressure.</p>
         <div id="comparison-summary" class="comparison-summary"></div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Baseline action</th><th>Scenario action</th><th>Quality Δ</th><th>Shelf life Δ</th><th>Risk Δ</th><th>Impact</th></tr></thead><tbody id="comparison-table"></tbody></table></div>
-        <div class="comparison-actions"><p class="comparison-note">The export includes the selected temperature offset, every baseline/scenario delta, impact classification, and input-readiness checks.</p><button class="download comparison-download" type="button" onclick="downloadScenarioComparisonReport()">Download comparison evidence (CSV)</button></div>
+        <div class="comparison-actions"><p class="comparison-note">The export includes the selected temperature offset, policy, configuration fingerprint, baseline/scenario deltas, impact classification, and input-readiness checks.</p><button class="download comparison-download" type="button" onclick="downloadScenarioComparisonReport()">Download comparison evidence (CSV)</button></div>
       </section>
       <section class="panel readiness" aria-live="polite">
         <div class="panel-title"><h2>Decision readiness</h2><span id="readiness-status" class="status cold">Checking telemetry</span></div>
@@ -255,7 +269,7 @@
         </article>
       </section>
       <section class="panel" style="margin-bottom:18px">
-        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 10</span></div>
+        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 11</span></div>
         <p class="caption">Current quality is reduced by observation time and above-threshold temperature/humidity exposure. Market value is then adjusted for remaining quality, travel time, price, and handling cost.</p>
         <div class="filters" aria-label="Decision queue filters">
           <label class="filter">Action
@@ -282,6 +296,7 @@
             <div class="assumption"><b>Evidence export</b>Day 8 exports the selected scenario offset together with baseline deltas, recommendation changes, impact labels, and the local readiness check for each container.</div>
             <div class="assumption"><b>Review playbook</b>Day 9 converts the model result into non-executing review steps. An escalation blocks automatic market selection and requires manual resolution through an authorised process.</div>
             <div class="assumption"><b>Policy sensitivity</b>Day 10 applies the selected reroute-value threshold and shelf-life buffer consistently to the local dashboard, comparison, playbook, and CSV exports. Default values are ₹3/kg and two hours.</div>
+            <div class="assumption"><b>Reproducibility manifest</b>Day 11 records the local simulator seed, event count, cadence, scenario, and policy as a configuration fingerprint. It identifies a local prototype setup; it is not a production data checksum.</div>
           </div>
         </details>
       </section>
@@ -297,7 +312,7 @@
         <div class="table-wrap"><table><thead><tr><th>Market</th><th>Route type</th><th>Distance</th><th>Travel time</th><th>Quality at arrival</th><th>Time to spoilage</th><th>Shelf-life buffer</th><th>Feasibility</th><th>Value</th></tr></thead><tbody id="market-option-table"></tbody></table></div>
       </section>
       <section class="panel">
-        <div class="panel-title"><h2>Week 1–3 Day 10 data flow</h2><span id="refreshed-at" class="caption"></span></div>
+        <div class="panel-title"><h2>Week 1–3 Day 11 data flow</h2><span id="refreshed-at" class="caption"></span></div>
         <div class="pipeline" aria-label="AtmoSync pipeline architecture">
           <div class="pipeline-step"><b>1 · IoT simulator</b><span>Generates sensor JSON</span></div>
           <div class="pipeline-step"><b>2 · Kafka</b><span>Streaming topic adapter</span></div>
@@ -312,6 +327,7 @@
           <div class="pipeline-step"><b>11 · Evidence export</b><span>Scenario review record</span></div>
           <div class="pipeline-step"><b>12 · Review playbook</b><span>Non-executing next steps</span></div>
           <div class="pipeline-step"><b>13 · Policy sensitivity</b><span>Testable model assumptions</span></div>
+          <div class="pipeline-step"><b>14 · Run manifest</b><span>Local configuration evidence</span></div>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Route</th><th>Commodity</th><th>Destination</th><th>Temperature</th><th>Humidity</th><th>Last seen</th><th>Sensor status</th><th>Decision</th></tr></thead><tbody id="container-table"></tbody></table></div>
       </section>
@@ -320,7 +336,7 @@
         <p class="caption">The columns mirror the raw event fields that the Week 1 Snowflake loader persists before dbt transforms them.</p>
         <div class="table-wrap"><table><thead><tr><th>Event ID</th><th>Timestamp</th><th>Container</th><th>Route</th><th>Temperature</th><th>Humidity</th><th>Vibration</th><th>Status</th></tr></thead><tbody id="raw-table"></tbody></table></div>
       </section>
-      <p class="footer">AtmoSync · Week 3 Day 10 implementation · Local presentation mode</p>
+      <p class="footer">AtmoSync · Week 3 Day 11 implementation · Local presentation mode</p>
     </main>
     <script>
       const colors = ["#56e0de", "#81a7ff", "#ffc969"];
@@ -461,6 +477,17 @@
         }).join("");
       }
 
+      function renderRunManifest(manifest) {
+        const scenario = manifest.scenario;
+        const policy = manifest.policy;
+        document.getElementById("manifest-summary").innerHTML = `
+          <div class="manifest-stat"><span>Data mode / model</span><b>${escapeHtml(manifest.data_mode.replaceAll("_", " "))} · ${escapeHtml(manifest.model_version)}</b></div>
+          <div class="manifest-stat"><span>Simulator</span><b>Seed ${manifest.simulator_seed} · ${manifest.event_count} events</b></div>
+          <div class="manifest-stat"><span>Cadence</span><b>${manifest.source_event_interval_minutes} min source · ${manifest.per_container_cadence_minutes} min/container</b></div>
+          <div class="manifest-stat"><span>Selected setup</span><b>+${Number(scenario.temperature_offset_c).toFixed(1)}°C · ₹${Number(policy.reroute_minimum_gain_inr_per_kg).toFixed(1)}/kg · ${Number(policy.minimum_shelf_life_buffer_hours).toFixed(1)}h</b></div>`;
+        document.getElementById("manifest-fingerprint").textContent = manifest.run_fingerprint;
+      }
+
       function drawChart(readingsByContainer) {
         const svg = document.getElementById("temperature-chart");
         const width = 820, height = 270, left = 48, right = 18, top = 16, bottom = 35;
@@ -556,7 +583,7 @@
         document.getElementById("market-option-table").innerHTML = row.market_options.map((option) => `<tr><td><b>${escapeHtml(option.market)}</b>${option.market === row.recommended_market ? " · Selected" : ""}</td><td>${escapeHtml(option.option_type)}</td><td>${option.distance_km.toFixed(0)} km</td><td>${option.travel_hours.toFixed(1)}h</td><td>${option.quality_at_arrival_pct.toFixed(1)}%</td><td>${option.time_to_spoilage_hours.toFixed(1)}h</td><td>${option.shelf_life_buffer_hours >= 0 ? "+" : ""}${option.shelf_life_buffer_hours.toFixed(1)}h</td><td>${feasibilityPill(option.market_feasibility)}</td><td>₹${option.recoverable_value_inr_per_kg.toFixed(2)}/kg</td></tr>`).join("");
       }
 
-      function populateDashboard(data, comparison, dataQuality, playbook) {
+      function populateDashboard(data, comparison, dataQuality, playbook, manifest) {
         currentDashboardData = data;
         const scenario = data.scenario;
         const policy = data.policy;
@@ -575,6 +602,7 @@
         renderScenarioComparison(comparison);
         renderDecisionReadiness(dataQuality);
         renderActionPlaybook(playbook);
+        renderRunManifest(manifest);
         drawChart(data.readings_by_container);
         populateCommodityFilter(data);
         populateMarketContainerFilter(data);
@@ -590,23 +618,25 @@
         const error = document.getElementById("error");
         try {
           const query = dashboardQuery();
-          const [dashboardResponse, comparisonResponse, dataQualityResponse, playbookResponse] = await Promise.all([
+          const [dashboardResponse, comparisonResponse, dataQualityResponse, playbookResponse, manifestResponse] = await Promise.all([
             fetch(`/api/dashboard?${query}`, {cache: "no-store"}),
             fetch(`/api/scenario-comparison?${query}`, {cache: "no-store"}),
             fetch(`/api/data-quality?${query}`, {cache: "no-store"}),
             fetch(`/api/action-playbook?${query}`, {cache: "no-store"}),
+            fetch(`/api/run-manifest?${query}`, {cache: "no-store"}),
           ]);
-          const failedResponse = [dashboardResponse, comparisonResponse, dataQualityResponse, playbookResponse].find((response) => !response.ok);
+          const failedResponse = [dashboardResponse, comparisonResponse, dataQualityResponse, playbookResponse, manifestResponse].find((response) => !response.ok);
           if (failedResponse) {
             throw new Error(`Server returned ${failedResponse.status}`);
           }
-          const [dashboard, comparison, dataQuality, playbook] = await Promise.all([
+          const [dashboard, comparison, dataQuality, playbook, manifest] = await Promise.all([
             dashboardResponse.json(),
             comparisonResponse.json(),
             dataQualityResponse.json(),
             playbookResponse.json(),
+            manifestResponse.json(),
           ]);
-          populateDashboard(dashboard, comparison, dataQuality, playbook);
+          populateDashboard(dashboard, comparison, dataQuality, playbook, manifest);
           error.style.display = "none";
         } catch (failure) {
           error.textContent = `Dashboard data could not load: ${failure.message}`;

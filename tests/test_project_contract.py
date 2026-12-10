@@ -14,6 +14,7 @@ from atmosync.dashboard.server import (
     create_data_quality_summary,
     create_decision_report_csv,
     create_decision_report_rows,
+    create_run_manifest,
     create_scenario_comparison,
     create_scenario_comparison_report_csv,
     create_scenario_comparison_report_rows,
@@ -135,6 +136,28 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(stricter_a["recommended_market"], "Bengaluru")
         with self.assertRaises(ValueError):
             create_dashboard_snapshot(reroute_minimum_gain_inr_per_kg=11.0)
+
+    def test_run_manifest_identifies_the_selected_local_configuration(self) -> None:
+        baseline_manifest = create_run_manifest()
+        repeated_manifest = create_run_manifest()
+        stricter_manifest = create_run_manifest(reroute_minimum_gain_inr_per_kg=10.0)
+        decision_rows = create_decision_report_rows(create_dashboard_snapshot())
+        comparison_rows = create_scenario_comparison_report_rows()
+
+        self.assertEqual(baseline_manifest["data_mode"], "local_synthetic")
+        self.assertEqual(baseline_manifest["simulator_seed"], 42)
+        self.assertEqual(
+            baseline_manifest["run_fingerprint"], repeated_manifest["run_fingerprint"]
+        )
+        self.assertNotEqual(
+            baseline_manifest["run_fingerprint"], stricter_manifest["run_fingerprint"]
+        )
+        self.assertEqual(
+            decision_rows[0]["run_fingerprint"], baseline_manifest["run_fingerprint"]
+        )
+        self.assertEqual(
+            comparison_rows[0]["run_fingerprint"], baseline_manifest["run_fingerprint"]
+        )
 
     def test_local_telemetry_quality_is_ready_for_the_demo_decision(self) -> None:
         quality = create_data_quality_summary(temperature_offset_c=4.0)

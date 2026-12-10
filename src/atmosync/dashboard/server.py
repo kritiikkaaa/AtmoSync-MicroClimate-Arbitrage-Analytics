@@ -3,13 +3,14 @@
 This browser view uses the project's deterministic simulator so it is useful in
 a classroom/demo setting without Kafka, Snowflake, or Superset credentials. It
 does not replace the documented Superset integration; it is an honest local
-presentation layer for the implemented Week 1–3 Day 10 data contract.
+presentation layer for the implemented Week 1–3 Day 11 data contract.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 from collections import defaultdict
@@ -28,6 +29,8 @@ from atmosync.simulation.sensor_simulator import (
 
 WEB_DIRECTORY = Path(__file__).with_name("web")
 DEFAULT_EVENT_COUNT = 135
+SIMULATOR_SEED = 42
+LOCAL_MODEL_VERSION = "atmosync-local-prototype-v1"
 MAX_SCENARIO_TEMPERATURE_OFFSET_C = 5.0
 DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG = 3.0
 MAX_REROUTE_MINIMUM_GAIN_INR_PER_KG = 10.0
@@ -36,6 +39,7 @@ MAX_MINIMUM_SHELF_LIFE_BUFFER_HOURS = 12.0
 REQUIRED_TELEMETRY_FIELDS = ("temperature_c", "humidity_pct", "vibration_g")
 DECISION_REPORT_FIELDS = (
     "generated_at",
+    "run_fingerprint",
     "temperature_offset_c",
     "reroute_minimum_gain_inr_per_kg",
     "minimum_shelf_life_buffer_hours",
@@ -58,6 +62,7 @@ DECISION_REPORT_FIELDS = (
 )
 SCENARIO_COMPARISON_REPORT_FIELDS = (
     "generated_at",
+    "run_fingerprint",
     "temperature_offset_c",
     "reroute_minimum_gain_inr_per_kg",
     "minimum_shelf_life_buffer_hours",
@@ -120,7 +125,9 @@ def create_dashboard_snapshot(
     start_time = datetime.now(timezone.utc) - timedelta(
         minutes=(event_count - 1) * EVENT_INTERVAL_MINUTES
     )
-    baseline_events = list(TelemetrySimulator(seed=42, start_time=start_time).events(event_count))
+    baseline_events = list(
+        TelemetrySimulator(seed=SIMULATOR_SEED, start_time=start_time).events(event_count)
+    )
     events: list[dict[str, object]] = []
     for baseline_event in baseline_events:
         telemetry = baseline_event["telemetry"]
@@ -208,7 +215,7 @@ def create_dashboard_snapshot(
         recommendation["priority_rank"] = rank
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "mode": "Local review demo — simulated telemetry and Week 3 Day 10 policy-sensitivity model",
+        "mode": "Local review demo — simulated telemetry and Week 3 Day 11 reproducibility manifest",
         "scenario": {
             "temperature_offset_c": round(temperature_offset_c, 1),
             "label": (
@@ -250,6 +257,55 @@ def create_dashboard_snapshot(
         "recent_alerts": list(reversed(at_risk_events[-6:])),
         "raw_rows": list(reversed(raw_rows[-12:])),
     }
+
+
+def _build_run_manifest(snapshot: dict[str, object]) -> dict[str, object]:
+    """Describe the deterministic local configuration behind a dashboard output."""
+
+    scenario = snapshot["scenario"]
+    policy = snapshot["policy"]
+    assert isinstance(scenario, dict)
+    assert isinstance(policy, dict)
+    configuration = {
+        "data_mode": "local_synthetic",
+        "model_version": LOCAL_MODEL_VERSION,
+        "simulator_seed": SIMULATOR_SEED,
+        "event_count": snapshot["total_readings"],
+        "source_event_interval_minutes": EVENT_INTERVAL_MINUTES,
+        "per_container_cadence_minutes": EVENT_INTERVAL_MINUTES * len(CONTAINER_PROFILES),
+        "scenario": {"temperature_offset_c": scenario["temperature_offset_c"]},
+        "policy": {
+            "reroute_minimum_gain_inr_per_kg": policy[
+                "reroute_minimum_gain_inr_per_kg"
+            ],
+            "minimum_shelf_life_buffer_hours": policy[
+                "minimum_shelf_life_buffer_hours"
+            ],
+        },
+    }
+    run_fingerprint = hashlib.sha256(
+        json.dumps(configuration, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()[:16].upper()
+    return {
+        "generated_at": snapshot["generated_at"],
+        "run_fingerprint": run_fingerprint,
+        **configuration,
+    }
+
+
+def create_run_manifest(
+    temperature_offset_c: float = 0.0,
+    reroute_minimum_gain_inr_per_kg: float = DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG,
+    minimum_shelf_life_buffer_hours: float = DEFAULT_MINIMUM_SHELF_LIFE_BUFFER_HOURS,
+) -> dict[str, object]:
+    """Return a portable manifest for the selected local demo configuration."""
+
+    snapshot = create_dashboard_snapshot(
+        temperature_offset_c=temperature_offset_c,
+        reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+        minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+    )
+    return _build_run_manifest(snapshot)
 
 
 def create_data_quality_summary(
@@ -499,12 +555,14 @@ def create_decision_report_rows(snapshot: dict[str, object]) -> list[dict[str, o
     recommendations = snapshot["recommendations"]
     scenario = snapshot["scenario"]
     policy = snapshot["policy"]
+    manifest = _build_run_manifest(snapshot)
     assert isinstance(recommendations, list)
     assert isinstance(scenario, dict)
     assert isinstance(policy, dict)
     return [
         {
             "generated_at": generated_at,
+            "run_fingerprint": manifest["run_fingerprint"],
             "temperature_offset_c": scenario["temperature_offset_c"],
             "reroute_minimum_gain_inr_per_kg": policy[
                 "reroute_minimum_gain_inr_per_kg"
@@ -518,6 +576,7 @@ def create_decision_report_rows(snapshot: dict[str, object]) -> list[dict[str, o
                 if field
                 not in {
                     "generated_at",
+                    "run_fingerprint",
                     "temperature_offset_c",
                     "reroute_minimum_gain_inr_per_kg",
                     "minimum_shelf_life_buffer_hours",
@@ -555,6 +614,11 @@ def create_scenario_comparison_report_rows(
         reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
         minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
     )
+    manifest = create_run_manifest(
+        temperature_offset_c=temperature_offset_c,
+        reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+        minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+    )
     checks_by_container = {
         str(check["container_id"]): check for check in data_quality["container_checks"]
     }
@@ -568,6 +632,7 @@ def create_scenario_comparison_report_rows(
     return [
         {
             "generated_at": comparison["generated_at"],
+            "run_fingerprint": manifest["run_fingerprint"],
             "temperature_offset_c": scenario_metadata["temperature_offset_c"],
             "reroute_minimum_gain_inr_per_kg": policy[
                 "reroute_minimum_gain_inr_per_kg"
@@ -644,6 +709,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             "/api/data-quality",
             "/api/scenario-comparison-report.csv",
             "/api/action-playbook",
+            "/api/run-manifest",
         }:
             try:
                 query = parse_qs(request.query)
@@ -757,6 +823,20 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
             return
+        if request_path == "/api/run-manifest":
+            manifest = create_run_manifest(
+                temperature_offset_c=temperature_offset_c,
+                reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+                minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+            )
+            payload = json.dumps(manifest, separators=(",", ":")).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         if request_path == "/":
             self.path = "/index.html"
         else:
@@ -765,7 +845,9 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run the AtmoSync Week 3 Day 9 local review dashboard.")
+    parser = argparse.ArgumentParser(
+        description="Run the AtmoSync Week 3 Day 11 local review dashboard."
+    )
     parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=8000, help="Local port to use (default: 8000).")
     return parser
