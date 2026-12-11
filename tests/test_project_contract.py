@@ -14,6 +14,7 @@ from atmosync.dashboard.server import (
     create_data_quality_summary,
     create_decision_report_csv,
     create_decision_report_rows,
+    create_decision_guardrail_trace,
     create_run_manifest,
     create_scenario_comparison,
     create_scenario_comparison_report_csv,
@@ -158,6 +159,38 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(
             comparison_rows[0]["run_fingerprint"], baseline_manifest["run_fingerprint"]
         )
+
+    def test_decision_guardrail_trace_explains_reroute_continue_and_escalation(self) -> None:
+        baseline_trace = create_decision_guardrail_trace()
+        strict_trace = create_decision_guardrail_trace(
+            reroute_minimum_gain_inr_per_kg=10.0
+        )
+        stressed_trace = create_decision_guardrail_trace(temperature_offset_c=4.0)
+        baseline_a = next(
+            row
+            for row in baseline_trace["trace_rows"]
+            if row["container_id"] == "CONT-A-AVO-001"
+        )
+        strict_a = next(
+            row
+            for row in strict_trace["trace_rows"]
+            if row["container_id"] == "CONT-A-AVO-001"
+        )
+        stressed_a = next(
+            row
+            for row in stressed_trace["trace_rows"]
+            if row["container_id"] == "CONT-A-AVO-001"
+        )
+
+        self.assertEqual(baseline_a["candidate_market"], "Pune")
+        self.assertEqual(baseline_a["freshness_guard"], "PASS")
+        self.assertEqual(baseline_a["value_guard"], "PASS")
+        self.assertEqual(baseline_a["outcome"], "REROUTE_APPROVED")
+        self.assertEqual(strict_a["value_guard"], "BELOW_THRESHOLD")
+        self.assertEqual(strict_a["outcome"], "RETAIN_PRIMARY")
+        self.assertEqual(stressed_a["freshness_guard"], "BLOCKED")
+        self.assertEqual(stressed_a["value_guard"], "BLOCKED")
+        self.assertEqual(stressed_a["outcome"], "MANUAL_ESCALATION")
 
     def test_local_telemetry_quality_is_ready_for_the_demo_decision(self) -> None:
         quality = create_data_quality_summary(temperature_offset_c=4.0)

@@ -3,7 +3,7 @@
 This browser view uses the project's deterministic simulator so it is useful in
 a classroom/demo setting without Kafka, Snowflake, or Superset credentials. It
 does not replace the documented Superset integration; it is an honest local
-presentation layer for the implemented Week 1–3 Day 11 data contract.
+presentation layer for the implemented Week 1–3 Day 12 data contract.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from atmosync.simulation.sensor_simulator import (
 WEB_DIRECTORY = Path(__file__).with_name("web")
 DEFAULT_EVENT_COUNT = 135
 SIMULATOR_SEED = 42
-LOCAL_MODEL_VERSION = "atmosync-local-prototype-v1"
+LOCAL_MODEL_VERSION = "atmosync-local-prototype-v2"
 MAX_SCENARIO_TEMPERATURE_OFFSET_C = 5.0
 DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG = 3.0
 MAX_REROUTE_MINIMUM_GAIN_INR_PER_KG = 10.0
@@ -215,7 +215,7 @@ def create_dashboard_snapshot(
         recommendation["priority_rank"] = rank
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "mode": "Local review demo — simulated telemetry and Week 3 Day 11 reproducibility manifest",
+        "mode": "Local review demo — simulated telemetry and Week 3 Day 12 decision guardrail trace",
         "scenario": {
             "temperature_offset_c": round(temperature_offset_c, 1),
             "label": (
@@ -306,6 +306,96 @@ def create_run_manifest(
         minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
     )
     return _build_run_manifest(snapshot)
+
+
+def create_decision_guardrail_trace(
+    temperature_offset_c: float = 0.0,
+    reroute_minimum_gain_inr_per_kg: float = DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG,
+    minimum_shelf_life_buffer_hours: float = DEFAULT_MINIMUM_SHELF_LIFE_BUFFER_HOURS,
+) -> dict[str, object]:
+    """Show how freshness and value guardrails produce each local decision."""
+
+    snapshot = create_dashboard_snapshot(
+        temperature_offset_c=temperature_offset_c,
+        reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+        minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+    )
+    policy = snapshot["policy"]
+    recommendations = snapshot["recommendations"]
+    assert isinstance(policy, dict)
+    assert isinstance(recommendations, list)
+    reroute_threshold = float(policy["reroute_minimum_gain_inr_per_kg"])
+    shelf_life_threshold = float(policy["minimum_shelf_life_buffer_hours"])
+    trace_rows = []
+
+    for recommendation in recommendations:
+        market_options = recommendation["market_options"]
+        assert isinstance(market_options, list)
+        primary = next(
+            option for option in market_options if option["option_type"] == "primary"
+        )
+        feasible_options = [
+            option for option in market_options if option["market_feasibility"] == "FEASIBLE"
+        ]
+        candidate_options = feasible_options or market_options
+        candidate = max(
+            candidate_options,
+            key=lambda option: float(option["recoverable_value_inr_per_kg"]),
+        )
+        candidate_is_secondary = candidate["option_type"] == "secondary"
+        candidate_is_feasible = candidate["market_feasibility"] == "FEASIBLE"
+        value_gain = round(
+            float(candidate["recoverable_value_inr_per_kg"])
+            - float(primary["recoverable_value_inr_per_kg"]),
+            2,
+        )
+        freshness_guard = "PASS" if candidate_is_feasible else "BLOCKED"
+        if not candidate_is_feasible:
+            value_guard = "BLOCKED"
+        elif not candidate_is_secondary:
+            value_guard = "NOT_REQUIRED"
+        elif value_gain >= reroute_threshold:
+            value_guard = "PASS"
+        else:
+            value_guard = "BELOW_THRESHOLD"
+        action = str(recommendation["recommendation"])
+        outcome = {
+            "REROUTE": "REROUTE_APPROVED",
+            "ESCALATE": "MANUAL_ESCALATION",
+            "CONTINUE": "RETAIN_PRIMARY",
+        }[action]
+        trace_rows.append(
+            {
+                "container_id": recommendation["container_id"],
+                "commodity": recommendation["commodity"],
+                "candidate_market": candidate["market"],
+                "candidate_basis": (
+                    "HIGHEST_VALUE_FEASIBLE"
+                    if feasible_options
+                    else "HIGHEST_VALUE_AVAILABLE"
+                ),
+                "candidate_shelf_life_buffer_hours": candidate[
+                    "shelf_life_buffer_hours"
+                ],
+                "minimum_shelf_life_buffer_hours": shelf_life_threshold,
+                "freshness_guard": freshness_guard,
+                "candidate_value_inr_per_kg": candidate["recoverable_value_inr_per_kg"],
+                "primary_value_inr_per_kg": primary["recoverable_value_inr_per_kg"],
+                "candidate_value_gain_inr_per_kg": value_gain,
+                "reroute_minimum_gain_inr_per_kg": reroute_threshold,
+                "value_guard": value_guard,
+                "recommendation": action,
+                "outcome": outcome,
+                "reason": recommendation["reason"],
+            }
+        )
+
+    return {
+        "generated_at": snapshot["generated_at"],
+        "scenario": snapshot["scenario"],
+        "policy": policy,
+        "trace_rows": trace_rows,
+    }
 
 
 def create_data_quality_summary(
@@ -710,6 +800,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             "/api/scenario-comparison-report.csv",
             "/api/action-playbook",
             "/api/run-manifest",
+            "/api/decision-guardrails",
         }:
             try:
                 query = parse_qs(request.query)
@@ -837,6 +928,20 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
             return
+        if request_path == "/api/decision-guardrails":
+            guardrails = create_decision_guardrail_trace(
+                temperature_offset_c=temperature_offset_c,
+                reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+                minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+            )
+            payload = json.dumps(guardrails, separators=(",", ":")).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         if request_path == "/":
             self.path = "/index.html"
         else:
@@ -846,7 +951,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Run the AtmoSync Week 3 Day 11 local review dashboard."
+        description="Run the AtmoSync Week 3 Day 12 local review dashboard."
     )
     parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=8000, help="Local port to use (default: 8000).")
