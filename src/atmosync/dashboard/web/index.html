@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AtmoSync | Week 3 Day 12 Analytics Dashboard</title>
+    <title>AtmoSync | Week 3 Day 13 Analytics Dashboard</title>
     <style>
       :root {
         --ink: #eaf0ff;
@@ -71,8 +71,10 @@
       .handoff { margin: 0 0 18px; }
       .handoff-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(230px, .7fr); gap: 16px; align-items: center; }
       .handoff-note { margin: 0; color: #d6e2f4; line-height: 1.55; font-size: 14px; }
+      .handoff-actions { display: grid; gap: 10px; }
       .download { width: 100%; border: 1px solid rgba(86, 224, 222, .6); border-radius: 10px; padding: 13px 15px; color: #052328; cursor: pointer; background: linear-gradient(135deg, var(--cyan), #9bc4ff); font-weight: 800; }
       .download:hover { filter: brightness(1.07); }
+      .download.evidence-download { color: var(--ink); border-color: rgba(129, 167, 255, .55); background: rgba(129, 167, 255, .14); }
       .scenario { margin: 0 0 18px; }
       .scenario-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(245px, .8fr); gap: 16px; align-items: center; }
       .scenario-state { margin: 0; color: #d6e2f4; line-height: 1.55; font-size: 14px; }
@@ -206,12 +208,12 @@
       <section class="hero">
         <div>
           <p class="eyebrow">Infotact Solutions · Data Analytics</p>
-          <h1>Trace why each local decision passes or stops.</h1>
-          <p class="subhead">Week 3, Day 12 makes the freshness and reroute-value guardrails visible for every container, alongside the selected local scenario and policy assumptions.</p>
+          <h1>Package one complete local review for handoff.</h1>
+          <p class="subhead">Week 3, Day 13 bundles the selected local synthetic scenario, policy, decision evidence, guardrails, readiness, and review playbook into one portable JSON package.</p>
         </div>
         <button class="refresh" type="button" onclick="loadDashboard()">↻ Refresh demo</button>
       </section>
-      <div class="notice"><strong>Day 12 scope:</strong><span>This is a local decision-explanation exercise. Guardrail results explain the prototype recommendation only; they do not execute a route, approve a trade, or replace authorised operational review.</span></div>
+      <div class="notice"><strong>Day 13 scope:</strong><span>This local review package collects prototype evidence only. Downloading it does not create a live operational record, approve a trade, or execute a route.</span></div>
       <div id="error"></div>
       <section class="panel scenario">
         <div class="panel-title"><h2>Temperature stress test</h2><span class="status monitor">What-if scenario</span></div>
@@ -252,8 +254,8 @@
         <div id="playbook-grid" class="playbook-grid"></div>
       </section>
       <section class="panel handoff">
-        <div class="panel-title"><h2>Decision handoff</h2><span class="status stable">Export-ready</span></div>
-        <div class="handoff-grid"><p id="decision-brief" class="handoff-note"></p><button class="download" type="button" onclick="downloadDecisionReport()">Download decision report (CSV)</button></div>
+        <div class="panel-title"><h2>Decision handoff</h2><span class="status stable">Day 13 package</span></div>
+        <div class="handoff-grid"><p id="decision-brief" class="handoff-note"></p><div class="handoff-actions"><button class="download" type="button" onclick="downloadDecisionReport()">Download decision report (CSV)</button><button class="download evidence-download" type="button" onclick="downloadReviewEvidencePackage()">Download review evidence (JSON)</button></div></div>
       </section>
       <section class="metrics" aria-label="Dashboard metrics">
         <article class="metric ok"><span>Telemetry readings</span><strong id="metric-readings">—</strong><small>Validated 15-minute sensor events</small></article>
@@ -275,7 +277,7 @@
         </article>
       </section>
       <section class="panel" style="margin-bottom:18px">
-        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 12</span></div>
+        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 13</span></div>
         <p class="caption">Current quality is reduced by observation time and above-threshold temperature/humidity exposure. Market value is then adjusted for remaining quality, travel time, price, and handling cost.</p>
         <div class="filters" aria-label="Decision queue filters">
           <label class="filter">Action
@@ -304,6 +306,7 @@
             <div class="assumption"><b>Policy sensitivity</b>Day 10 applies the selected reroute-value threshold and shelf-life buffer consistently to the local dashboard, comparison, playbook, and CSV exports. Default values are ₹3/kg and two hours.</div>
             <div class="assumption"><b>Reproducibility manifest</b>Day 11 records the local simulator seed, event count, cadence, scenario, and policy as a configuration fingerprint. It identifies a local prototype setup; it is not a production data checksum.</div>
             <div class="assumption"><b>Decision guardrail trace</b>Day 12 compares the best feasible candidate’s shelf-life buffer and estimated value gain with the selected policy thresholds. It explains why the prototype reroutes, retains the primary route, or escalates for manual review.</div>
+            <div class="assumption"><b>Review evidence package</b>Day 13 combines the local dashboard snapshot, manifest, decision rows, data readiness, guardrail trace, review playbook, and baseline comparison in a single JSON download for review.</div>
           </div>
         </details>
       </section>
@@ -319,7 +322,7 @@
         <div class="table-wrap"><table><thead><tr><th>Market</th><th>Route type</th><th>Distance</th><th>Travel time</th><th>Quality at arrival</th><th>Time to spoilage</th><th>Shelf-life buffer</th><th>Feasibility</th><th>Value</th></tr></thead><tbody id="market-option-table"></tbody></table></div>
       </section>
       <section class="panel">
-        <div class="panel-title"><h2>Week 1–3 Day 12 data flow</h2><span id="refreshed-at" class="caption"></span></div>
+        <div class="panel-title"><h2>Week 1–3 Day 13 data flow</h2><span id="refreshed-at" class="caption"></span></div>
         <div class="pipeline" aria-label="AtmoSync pipeline architecture">
           <div class="pipeline-step"><b>1 · IoT simulator</b><span>Generates sensor JSON</span></div>
           <div class="pipeline-step"><b>2 · Kafka</b><span>Streaming topic adapter</span></div>
@@ -336,6 +339,7 @@
           <div class="pipeline-step"><b>13 · Policy sensitivity</b><span>Testable model assumptions</span></div>
           <div class="pipeline-step"><b>14 · Run manifest</b><span>Local configuration evidence</span></div>
           <div class="pipeline-step"><b>15 · Guardrail trace</b><span>Explain decision gates</span></div>
+          <div class="pipeline-step"><b>16 · Evidence package</b><span>One-file review handoff</span></div>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Route</th><th>Commodity</th><th>Destination</th><th>Temperature</th><th>Humidity</th><th>Last seen</th><th>Sensor status</th><th>Decision</th></tr></thead><tbody id="container-table"></tbody></table></div>
       </section>
@@ -344,7 +348,7 @@
         <p class="caption">The columns mirror the raw event fields that the Week 1 Snowflake loader persists before dbt transforms them.</p>
         <div class="table-wrap"><table><thead><tr><th>Event ID</th><th>Timestamp</th><th>Container</th><th>Route</th><th>Temperature</th><th>Humidity</th><th>Vibration</th><th>Status</th></tr></thead><tbody id="raw-table"></tbody></table></div>
       </section>
-      <p class="footer">AtmoSync · Week 3 Day 12 implementation · Local presentation mode</p>
+      <p class="footer">AtmoSync · Week 3 Day 13 implementation · Local presentation mode</p>
     </main>
     <script>
       const colors = ["#56e0de", "#81a7ff", "#ffc969"];
@@ -590,7 +594,7 @@
         const summary = top.recommendation === "ESCALATE"
           ? `${escapeHtml(top.container_id)} needs <b>ESCALATE</b> because no configured market meets the minimum shelf-life buffer.`
           : `${escapeHtml(top.container_id)} is recommended for <b>${escapeHtml(top.recommendation)}</b> to ${escapeHtml(top.recommended_market)}.`;
-        document.getElementById("decision-brief").innerHTML = `<b>${urgentLabel}:</b> ${summary} The CSV includes the configuration fingerprint, ranked decision queue, modelled quality, shelf-life buffer, feasibility, value margin, priority, reason, and selected scenario for all ${data.container_count} containers.`;
+        document.getElementById("decision-brief").innerHTML = `<b>${urgentLabel}:</b> ${summary} The CSV contains the ranked decision queue, while the Day 13 JSON package adds the configuration fingerprint, readiness checks, guardrail trace, review playbook, and scenario comparison for all ${data.container_count} containers.`;
       }
 
       function renderMarketExplorer() {
@@ -677,6 +681,14 @@
         const link = document.createElement("a");
         link.href = `/api/decision-report.csv?${dashboardQuery()}`;
         link.download = "atmosync-decision-report.csv";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+      function downloadReviewEvidencePackage() {
+        const link = document.createElement("a");
+        link.href = `/api/review-evidence.json?${dashboardQuery()}`;
+        link.download = "atmosync-review-evidence.json";
         document.body.appendChild(link);
         link.click();
         link.remove();

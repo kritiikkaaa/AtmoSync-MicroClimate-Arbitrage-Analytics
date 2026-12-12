@@ -15,6 +15,7 @@ from atmosync.dashboard.server import (
     create_decision_report_csv,
     create_decision_report_rows,
     create_decision_guardrail_trace,
+    create_review_evidence_package,
     create_run_manifest,
     create_scenario_comparison,
     create_scenario_comparison_report_csv,
@@ -191,6 +192,32 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(stressed_a["freshness_guard"], "BLOCKED")
         self.assertEqual(stressed_a["value_guard"], "BLOCKED")
         self.assertEqual(stressed_a["outcome"], "MANUAL_ESCALATION")
+
+    def test_review_evidence_package_keeps_local_review_outputs_together(self) -> None:
+        package = create_review_evidence_package(
+            temperature_offset_c=4.0,
+            reroute_minimum_gain_inr_per_kg=10.0,
+        )
+        snapshot = package["dashboard_snapshot"]
+        manifest = package["manifest"]
+        report_rows = package["decision_report_rows"]
+        guardrails = package["decision_guardrails"]
+
+        self.assertEqual(package["package_type"], "atmosync_local_review_evidence")
+        self.assertEqual(package["package_version"], 1)
+        self.assertEqual(snapshot["scenario"]["temperature_offset_c"], 4.0)
+        self.assertEqual(manifest["data_mode"], "local_synthetic")
+        self.assertTrue(all(row["run_fingerprint"] == manifest["run_fingerprint"] for row in report_rows))
+        self.assertEqual(package["data_quality"]["readiness"], "READY")
+        self.assertEqual(
+            next(
+                row
+                for row in guardrails["trace_rows"]
+                if row["container_id"] == "CONT-A-AVO-001"
+            )["outcome"],
+            "MANUAL_ESCALATION",
+        )
+        self.assertEqual(package["scenario_comparison"]["escalations"], 2)
 
     def test_local_telemetry_quality_is_ready_for_the_demo_decision(self) -> None:
         quality = create_data_quality_summary(temperature_offset_c=4.0)
