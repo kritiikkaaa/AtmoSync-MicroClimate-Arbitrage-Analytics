@@ -1,7 +1,9 @@
-version: 1
+version: 2
 project: AtmoSync
-scope: Week 1-2 baseline only
+scope: Week 1-4 final Superset dashboard specification
 
+# This is the source-of-truth configuration for the connected dashboard. It
+# lists exact Snowflake relations, chart grain, metrics, and native filters.
 database_connection:
   engine: Snowflake
   role: ATMOSYNC_ANALYST
@@ -12,36 +14,116 @@ database_connection:
 datasets:
   - name: raw_telemetry_integrity
     table: RAW.RAW_IOT_TELEMETRY
-    purpose: Mid-review proof that Superset reads immutable raw Snowflake data.
+    purpose: Trace immutable Kafka payloads and source offsets.
     time_column: EVENT_TS
     columns: [EVENT_ID, EVENT_TS, CONTAINER_ID, KAFKA_TOPIC, KAFKA_PARTITION, KAFKA_OFFSET, PAYLOAD, INGESTED_AT]
   - name: container_telemetry_enriched
     table: ANALYTICS.INT_CONTAINER_TELEMETRY_ENRICHED
-    purpose: Clean Week 2 analytical base for temperature and route views.
+    purpose: Historical route, telemetry, and temperature-status analysis.
     time_column: EVENT_TS
-    columns: [EVENT_ID, EVENT_TS, CONTAINER_ID, ROUTE_ID, COMMODITY, DESTINATION_MARKET, TEMPERATURE_C, HUMIDITY_PCT, VIBRATION_G, MARKET_PRICE_INR_PER_KG, TEMPERATURE_STATUS]
+    columns: [EVENT_ID, EVENT_TS, CONTAINER_ID, ROUTE_ID, COMMODITY, ORIGIN, DESTINATION_MARKET, TEMPERATURE_C, HUMIDITY_PCT, VIBRATION_G, MARKET_PRICE_INR_PER_KG, TEMPERATURE_STATUS, INGESTED_AT]
+  - name: container_hourly_health
+    table: ANALYTICS.FCT_CONTAINER_HOURLY_HEALTH
+    purpose: Incremental Week 4 live-health serving table.
+    time_column: EVENT_HOUR
+    columns: [EVENT_HOUR, EVENT_DATE, CONTAINER_ID, ROUTE_ID, COMMODITY, DESTINATION_MARKET, EVENT_COUNT, AVG_TEMPERATURE_C, MAX_TEMPERATURE_C, AVG_HUMIDITY_PCT, LATEST_EVENT_TS, AT_RISK_EVENT_COUNT, HEALTH_STATUS]
+  - name: spoilage_arbitrage
+    table: ANALYTICS.FCT_SPOILAGE_ARBITRAGE
+    purpose: Quality-adjusted financial action and recommended market decision.
+    time_column: LATEST_EVENT_TS
+    columns: [CONTAINER_ID, COMMODITY, ROUTE_ID, LATEST_EVENT_TS, OBSERVATION_HOURS, TEMPERATURE_DEGREE_HOURS, HUMIDITY_PERCENT_HOURS, REMAINING_SHELF_LIFE_HOURS, QUALITY_NOW_PCT, PRIMARY_MARKET, PRIMARY_VALUE_INR_PER_KG, RECOMMENDED_MARKET, RECOMMENDED_TRAVEL_HOURS, RECOMMENDED_SHELF_LIFE_BUFFER_HOURS, RECOMMENDED_VALUE_INR_PER_KG, ARBITRAGE_MARGIN_INR_PER_KG, SPOILAGE_RISK_SCORE, RECOMMENDATION, PRIORITY_STATUS, RECOMMENDATION_REASON]
 
 charts:
-  - name: Raw telemetry integrity table
-    dataset: raw_telemetry_integrity
+  - name: Historical container routes
+    dataset: container_telemetry_enriched
     type: table
-    columns: [EVENT_ID, EVENT_TS, CONTAINER_ID, KAFKA_TOPIC, KAFKA_PARTITION, KAFKA_OFFSET, INGESTED_AT]
-    sort: [INGESTED_AT, descending]
-    purpose: Verify Superset row-level fidelity against Snowflake raw data.
-  - name: Container temperature over time
+    columns: [CONTAINER_ID, ROUTE_ID, COMMODITY, ORIGIN, DESTINATION_MARKET]
+    metrics: [count(EVENT_ID), max(EVENT_TS)]
+    group_by: [CONTAINER_ID, ROUTE_ID, COMMODITY, ORIGIN, DESTINATION_MARKET]
+    purpose: Show active historical routes and their most recent telemetry.
+  - name: Temperature fluctuations
     dataset: container_telemetry_enriched
     type: time-series line
     time_column: EVENT_TS
     metric: avg(TEMPERATURE_C)
     group_by: [CONTAINER_ID]
-    purpose: Reveal normal readings and the controlled Container A drift.
-  - name: Route health summary
-    dataset: container_telemetry_enriched
+    purpose: Compare container temperature trends and reveal cold-chain drift.
+  - name: Live container health
+    dataset: container_hourly_health
     type: table
-    group_by: [ROUTE_ID, CONTAINER_ID, TEMPERATURE_STATUS]
-    metrics: [count(EVENT_ID), max(EVENT_TS), avg(TEMPERATURE_C)]
-    purpose: Baseline route and container monitoring, not an arbitrage recommendation.
+    columns: [EVENT_HOUR, CONTAINER_ID, ROUTE_ID, COMMODITY, AVG_TEMPERATURE_C, MAX_TEMPERATURE_C, AT_RISK_EVENT_COUNT, HEALTH_STATUS]
+    sort: [EVENT_HOUR, descending]
+    purpose: Operational hourly health queue based on the incremental serving table.
+  - name: At-risk containers
+    dataset: container_hourly_health
+    type: table
+    columns: [CONTAINER_ID, ROUTE_ID, COMMODITY, MAX_TEMPERATURE_C, AT_RISK_EVENT_COUNT, LATEST_EVENT_TS]
+    filters: ["HEALTH_STATUS = 'AT_RISK'"]
+    sort: [AT_RISK_EVENT_COUNT, descending]
+    purpose: Focus the dashboard on containers with at-risk telemetry events.
+  - name: Spoilage exposure metric
+    dataset: spoilage_arbitrage
+    type: big-number
+    metric: avg(SPOILAGE_RISK_SCORE)
+    purpose: Show the current average modelled spoilage-risk score.
+  - name: Financial arbitrage opportunities
+    dataset: spoilage_arbitrage
+    type: bar chart
+    dimension: CONTAINER_ID
+    metric: ARBITRAGE_MARGIN_INR_PER_KG
+    filters: ["RECOMMENDATION = 'REROUTE'"]
+    purpose: Compare incremental recoverable value for approved reroute opportunities.
+  - name: Recommended rerouting destinations
+    dataset: spoilage_arbitrage
+    type: table
+    columns: [CONTAINER_ID, COMMODITY, PRIMARY_MARKET, RECOMMENDED_MARKET, RECOMMENDED_TRAVEL_HOURS, RECOMMENDED_SHELF_LIFE_BUFFER_HOURS, ARBITRAGE_MARGIN_INR_PER_KG, RECOMMENDATION, PRIORITY_STATUS]
+    sort: [PRIORITY_STATUS, ascending]
+    purpose: Provide the decision queue; ESCALATE rows remain manual review actions.
+  - name: Raw telemetry integrity table
+    dataset: raw_telemetry_integrity
+    type: table
+    columns: [EVENT_ID, EVENT_TS, CONTAINER_ID, KAFKA_TOPIC, KAFKA_PARTITION, KAFKA_OFFSET, INGESTED_AT]
+    sort: [INGESTED_AT, descending]
+    purpose: Verify row-level source traceability for a connected review.
+
+native_filters:
+  - name: Event time
+    dataset: container_telemetry_enriched
+    type: time_range
+    column: EVENT_TS
+    targets: [container_telemetry_enriched, container_hourly_health, spoilage_arbitrage]
+  - name: Container
+    dataset: container_telemetry_enriched
+    type: select
+    column: CONTAINER_ID
+    targets: [container_telemetry_enriched, container_hourly_health, spoilage_arbitrage]
+  - name: Commodity
+    dataset: container_telemetry_enriched
+    type: select
+    column: COMMODITY
+    targets: [container_telemetry_enriched, container_hourly_health, spoilage_arbitrage]
+  - name: Route
+    dataset: container_telemetry_enriched
+    type: select
+    column: ROUTE_ID
+    targets: [container_telemetry_enriched, container_hourly_health, spoilage_arbitrage]
+  - name: Health status
+    dataset: container_hourly_health
+    type: select
+    column: HEALTH_STATUS
+    targets: [container_hourly_health]
+  - name: Decision priority
+    dataset: spoilage_arbitrage
+    type: select
+    column: PRIORITY_STATUS
+    targets: [spoilage_arbitrage]
 
 dashboard:
-  name: AtmoSync - Week 2 Baseline Monitoring
-  charts: [Raw telemetry integrity table, Container temperature over time, Route health summary]
+  name: AtmoSync - Executive Micro-Climate Arbitrage
+  description: Week 4 final connected BI interface for telemetry, risk, and explainable rerouting decisions.
+  layout:
+    - row: [Spoilage exposure metric, Financial arbitrage opportunities]
+    - row: [Temperature fluctuations, Live container health]
+    - row: [At-risk containers, Recommended rerouting destinations]
+    - row: [Historical container routes, Raw telemetry integrity table]
+  charts: [Historical container routes, Temperature fluctuations, Live container health, At-risk containers, Spoilage exposure metric, Financial arbitrage opportunities, Recommended rerouting destinations, Raw telemetry integrity table]

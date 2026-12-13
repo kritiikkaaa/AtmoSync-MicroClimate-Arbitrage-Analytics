@@ -1,7 +1,6 @@
 services:
   kafka:
     image: apache/kafka:3.9.0
-    container_name: atmosync-kafka
     ports:
       - "29092:29092"
     environment:
@@ -27,7 +26,6 @@ services:
 
   postgres:
     image: postgres:16-alpine
-    container_name: atmosync-superset-db
     environment:
       POSTGRES_DB: superset
       POSTGRES_USER: superset
@@ -42,11 +40,9 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: atmosync-superset-redis
 
   superset:
     build: ./superset
-    container_name: atmosync-superset
     depends_on:
       postgres:
         condition: service_healthy
@@ -55,10 +51,15 @@ services:
     ports:
       - "8088:8088"
     environment:
-      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env}
+      # A local-only default prevents Compose interpolation errors. Set a unique
+      # value in .env before any shared or persistent deployment.
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-atmosync-local-development-secret-change-before-sharing-2026}
       SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://superset:superset@postgres:5432/superset
       REDIS_HOST: redis
       SUPERSET_LOAD_EXAMPLES: "no"
+      SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-admin}
+      SUPERSET_ADMIN_EMAIL: ${SUPERSET_ADMIN_EMAIL:-admin@atmosync.local}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-admin}
     command:
       - /bin/sh
       - -ec
@@ -66,6 +67,43 @@ services:
         superset db upgrade && if ! superset fab list-users | grep -q "$${SUPERSET_ADMIN_USERNAME:-admin}"; then superset fab create-admin --username "$${SUPERSET_ADMIN_USERNAME:-admin}" --firstname AtmoSync --lastname Admin --email "$${SUPERSET_ADMIN_EMAIL:-admin@atmosync.local}" --password "$${SUPERSET_ADMIN_PASSWORD:-admin}"; fi && superset init && /usr/bin/run-server.sh
     volumes:
       - ./superset:/app/superset_home/atmosync:ro
+
+  pipeline:
+    build: .
+    profiles: ["automation"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TELEMETRY_TOPIC: ${KAFKA_TELEMETRY_TOPIC:-atmosync.telemetry.v1}
+      PIPELINE_EVENT_COUNT: ${PIPELINE_EVENT_COUNT:-100}
+      PIPELINE_BATCH_SIZE: ${PIPELINE_BATCH_SIZE:-100}
+      SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT:-}
+      SNOWFLAKE_USER: ${SNOWFLAKE_USER:-}
+      SNOWFLAKE_PASSWORD: ${SNOWFLAKE_PASSWORD:-}
+      SNOWFLAKE_INGEST_ROLE: ${SNOWFLAKE_INGEST_ROLE:-ATMOSYNC_INGESTOR}
+      SNOWFLAKE_DBT_ROLE: ${SNOWFLAKE_DBT_ROLE:-ATMOSYNC_TRANSFORMER}
+      SNOWFLAKE_ALERT_ROLE: ${SNOWFLAKE_ALERT_ROLE:-ATMOSYNC_ANALYST}
+      SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE:-ATMOSYNC_WH}
+      SNOWFLAKE_DATABASE: ${SNOWFLAKE_DATABASE:-ATMOSYNC}
+      SNOWFLAKE_RAW_SCHEMA: ${SNOWFLAKE_RAW_SCHEMA:-RAW}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      ALERT_EMAIL_FROM: ${ALERT_EMAIL_FROM:-}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+    command:
+      - python
+      - -m
+      - atmosync.orchestration.scheduler
+      - --interval-seconds
+      - ${PIPELINE_INTERVAL_SECONDS:-900}
+      - --enable-notifications
+    restart: unless-stopped
 
 volumes:
   superset-postgres:

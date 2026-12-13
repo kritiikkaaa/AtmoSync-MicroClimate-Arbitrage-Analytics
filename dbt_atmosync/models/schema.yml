@@ -12,13 +12,16 @@ models:
         tests: [not_null]
       - name: temperature_c
         tests:
-          - accepted_range: {min_value: -30, max_value: 30}
+          - accepted_range:
+              arguments: {min_value: -30, max_value: 30}
       - name: humidity_pct
         tests:
-          - accepted_range: {min_value: 0, max_value: 100}
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 100}
       - name: vibration_g
         tests:
-          - accepted_range: {min_value: 0, max_value: 5}
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 5}
 
   - name: stg_commodity_prices
     description: Cleaned Week 2 reference prices loaded from the mock CSV seed.
@@ -27,7 +30,8 @@ models:
         tests: [not_null]
       - name: market_price_inr_per_kg
         tests:
-          - accepted_range: {min_value: 0, max_value: 10000}
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 10000}
 
   - name: int_container_telemetry_enriched
     description: Week 2 baseline dataset joining validated telemetry to same-day destination prices.
@@ -37,7 +41,8 @@ models:
       - name: temperature_status
         tests:
           - accepted_values:
-              values: [within_baseline_range, above_cold_chain_target, below_cold_chain_target]
+              arguments:
+                values: [within_baseline_range, above_cold_chain_target, below_cold_chain_target]
 
   - name: int_spoilage_exposure
     description: Week 3 Day 1 explainable sensor-exposure and remaining-shelf-life model.
@@ -46,10 +51,12 @@ models:
         tests: [not_null, unique]
       - name: quality_now_pct
         tests:
-          - accepted_range: {min_value: 0, max_value: 100}
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 100}
       - name: remaining_shelf_life_hours
         tests:
-          - accepted_range: {min_value: 0, max_value: 1000}
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 1000}
 
   - name: fct_spoilage_arbitrage
     description: Week 3 Day 5 quality-adjusted market comparison, feasibility safeguard, and recommendation.
@@ -59,15 +66,36 @@ models:
       - name: recommendation
         tests:
           - accepted_values:
-              values: [REROUTE, CONTINUE, ESCALATE]
+              arguments:
+                values: [REROUTE, CONTINUE, ESCALATE]
       - name: priority_status
         tests:
           - accepted_values:
-              values: [URGENT, MONITOR, STABLE]
+              arguments:
+                values: [URGENT, MONITOR, STABLE]
       - name: recommended_market_feasibility
         tests:
           - accepted_values:
-              values: [FEASIBLE, NOT_FEASIBLE]
+              arguments:
+                values: [FEASIBLE, NOT_FEASIBLE]
       - name: arbitrage_margin_inr_per_kg
         tests:
-          - accepted_range: {min_value: -10000, max_value: 10000}
+          - accepted_range:
+              arguments: {min_value: -10000, max_value: 10000}
+
+  - name: fct_container_hourly_health
+    description: Week 4 incrementally refreshed, clustered serving table for live container health.
+    columns:
+      - name: event_hour
+        tests: [not_null]
+      - name: container_id
+        tests: [not_null]
+      - name: health_status
+        tests:
+          - accepted_values:
+              arguments:
+                values: [HEALTHY, AT_RISK]
+      - name: avg_temperature_c
+        tests:
+          - accepted_range:
+              arguments: {min_value: -30, max_value: 30}

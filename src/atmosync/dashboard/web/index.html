@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AtmoSync | Week 3 Day 13 Analytics Dashboard</title>
+    <title>AtmoSync | Week 4 Analytics & Automation Dashboard</title>
     <style>
       :root {
         --ink: #eaf0ff;
@@ -75,6 +75,12 @@
       .download { width: 100%; border: 1px solid rgba(86, 224, 222, .6); border-radius: 10px; padding: 13px 15px; color: #052328; cursor: pointer; background: linear-gradient(135deg, var(--cyan), #9bc4ff); font-weight: 800; }
       .download:hover { filter: brightness(1.07); }
       .download.evidence-download { color: var(--ink); border-color: rgba(129, 167, 255, .55); background: rgba(129, 167, 255, .14); }
+      .final-checklist { margin: 0 0 18px; }
+      .final-checklist-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+      .final-check { min-width: 0; padding: 13px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .25); }
+      .final-check b { display: block; font-size: 14px; }
+      .final-check span { display: block; margin-top: 6px; color: #d6e2f4; font-size: 13px; line-height: 1.45; }
+      .final-check code { color: var(--cyan); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
       .scenario { margin: 0 0 18px; }
       .scenario-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(245px, .8fr); gap: 16px; align-items: center; }
       .scenario-state { margin: 0; color: #d6e2f4; line-height: 1.55; font-size: 14px; }
@@ -91,6 +97,9 @@
       .policy-control { display: grid; gap: 8px; }
       .policy-control label { color: var(--muted); font-size: 14px; font-weight: 750; }
       .policy-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+      .alert-preview { margin: 0 0 18px; }
+      .alert-preview-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(250px, .7fr); gap: 14px; align-items: center; }
+      .alert-preview-summary { padding: 13px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .25); color: #d6e2f4; font-size: 14px; line-height: 1.5; }
       .manifest { margin: 0 0 18px; }
       .manifest-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
       .manifest-stat { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(6, 11, 24, .25); }
@@ -190,7 +199,9 @@
         .handoff-grid { grid-template-columns: 1fr; }
         .scenario-grid { grid-template-columns: 1fr; }
         .policy-grid { grid-template-columns: 1fr; }
+        .alert-preview-grid { grid-template-columns: 1fr; }
         .manifest-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .final-checklist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .comparison-summary { grid-template-columns: 1fr; }
         .readiness-summary { grid-template-columns: 1fr; }
         .playbook-grid { grid-template-columns: 1fr; }
@@ -208,20 +219,24 @@
       <section class="hero">
         <div>
           <p class="eyebrow">Infotact Solutions · Data Analytics</p>
-          <h1>Package one complete local review for handoff.</h1>
-          <p class="subhead">Week 3, Day 13 bundles the selected local synthetic scenario, policy, decision evidence, guardrails, readiness, and review playbook into one portable JSON package.</p>
+          <h1>AtmoSync is ready for Week 4 final review.</h1>
+          <p class="subhead">The local demonstration now includes the Week 4 automation and alert decision path, while preserving the completed telemetry, arbitrage, evidence, and guardrail workflow.</p>
         </div>
         <button class="refresh" type="button" onclick="loadDashboard()">↻ Refresh demo</button>
       </section>
-      <div class="notice"><strong>Day 13 scope:</strong><span>This local review package collects prototype evidence only. Downloading it does not create a live operational record, approve a trade, or execute a route.</span></div>
+      <div class="notice"><strong>Local safety mode:</strong><span>This browser view uses deterministic synthetic telemetry. Its Week 4 alert preview is dry-run only: it creates no webhook, email, trade, or routing action. Connected Kafka, Snowflake, dbt, and Superset deployment remains separately verifiable when services and account access are configured.</span></div>
       <div id="error"></div>
       <section class="panel scenario">
         <div class="panel-title"><h2>Temperature stress test</h2><span class="status monitor">What-if scenario</span></div>
         <div class="scenario-grid"><p id="scenario-state" class="scenario-state"></p><div class="scenario-control"><label for="temperature-offset">Apply temperature offset: <span id="temperature-offset-value">+0°C</span></label><input id="temperature-offset" type="range" min="0" max="5" step="1" value="0"><div class="scenario-actions"><button class="scenario-button" type="button" onclick="applyScenario()">Apply stress test</button><button class="reset" type="button" onclick="resetScenario()">Reset baseline</button></div></div></div>
       </section>
       <section class="panel policy">
-        <div class="panel-title"><h2>Policy sensitivity</h2><span class="status monitor">Day 10 assumptions</span></div>
+        <div class="panel-title"><h2>Policy sensitivity</h2><span class="status monitor">Decision thresholds</span></div>
         <div class="policy-grid"><p id="policy-state" class="policy-state"></p><div class="policy-controls"><div class="policy-control"><label for="reroute-gain">Minimum reroute gain: <span id="reroute-gain-value">₹3/kg</span></label><input id="reroute-gain" type="range" min="0" max="10" step="1" value="3"></div><div class="policy-control"><label for="shelf-buffer">Minimum shelf-life buffer: <span id="shelf-buffer-value">2h</span></label><input id="shelf-buffer" type="range" min="0" max="12" step="1" value="2"></div><div class="policy-actions"><button class="scenario-button" type="button" onclick="applyPolicy()">Apply policy assumptions</button><button class="reset" type="button" onclick="resetPolicy()">Reset default policy</button></div></div></div>
+      </section>
+      <section class="panel alert-preview" aria-live="polite">
+        <div class="panel-title"><h2>Week 4 alert preview</h2><span class="status stable">Dry run — no delivery</span></div>
+        <div class="alert-preview-grid"><p id="alert-preview-summary" class="alert-preview-summary">Evaluating alert candidates…</p><div id="alert-preview-list" class="alert-list"></div></div>
       </section>
       <section class="panel manifest" aria-live="polite">
         <div class="panel-title"><h2>Review run manifest</h2><span class="status stable">Day 11 evidence</span></div>
@@ -257,6 +272,16 @@
         <div class="panel-title"><h2>Decision handoff</h2><span class="status stable">Day 13 package</span></div>
         <div class="handoff-grid"><p id="decision-brief" class="handoff-note"></p><div class="handoff-actions"><button class="download" type="button" onclick="downloadDecisionReport()">Download decision report (CSV)</button><button class="download evidence-download" type="button" onclick="downloadReviewEvidencePackage()">Download review evidence (JSON)</button></div></div>
       </section>
+      <section class="panel final-checklist">
+        <div class="panel-title"><h2>Final evaluator checklist</h2><span class="status stable">Week 4 close-out</span></div>
+        <p class="caption">Use this short sequence to demonstrate the completed local project safely. The connected deployment sequence is in <code>docs/FINAL_DEMO_GUIDE.md</code>.</p>
+        <div class="final-checklist-grid">
+          <article class="final-check"><b>1. Launch the local demo</b><span>Run <code>make dashboard</code> and open localhost:8000.</span></article>
+          <article class="final-check"><b>2. Show the baseline decision</b><span>Container A reroutes to Pune because it passes freshness and value guardrails.</span></article>
+          <article class="final-check"><b>3. Test the controls</b><span>Set gain to ₹10/kg to retain primary; apply +4°C stress to show manual escalation.</span></article>
+          <article class="final-check"><b>4. Preview alert policy</b><span>Show the dry-run candidates; no external message or logistics action is sent.</span></article>
+        </div>
+      </section>
       <section class="metrics" aria-label="Dashboard metrics">
         <article class="metric ok"><span>Telemetry readings</span><strong id="metric-readings">—</strong><small>Validated 15-minute sensor events</small></article>
         <article class="metric alert"><span>At-risk readings</span><strong id="metric-risk-events">—</strong><small>Temperature above the commodity threshold</small></article>
@@ -277,7 +302,7 @@
         </article>
       </section>
       <section class="panel" style="margin-bottom:18px">
-        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 3 Day 13</span></div>
+        <div class="panel-title"><h2>Spoilage arbitrage decision queue</h2><span class="status stable">Week 4 final</span></div>
         <p class="caption">Current quality is reduced by observation time and above-threshold temperature/humidity exposure. Market value is then adjusted for remaining quality, travel time, price, and handling cost.</p>
         <div class="filters" aria-label="Decision queue filters">
           <label class="filter">Action
@@ -307,6 +332,7 @@
             <div class="assumption"><b>Reproducibility manifest</b>Day 11 records the local simulator seed, event count, cadence, scenario, and policy as a configuration fingerprint. It identifies a local prototype setup; it is not a production data checksum.</div>
             <div class="assumption"><b>Decision guardrail trace</b>Day 12 compares the best feasible candidate’s shelf-life buffer and estimated value gain with the selected policy thresholds. It explains why the prototype reroutes, retains the primary route, or escalates for manual review.</div>
             <div class="assumption"><b>Review evidence package</b>Day 13 combines the local dashboard snapshot, manifest, decision rows, data readiness, guardrail trace, review playbook, and baseline comparison in a single JSON download for review.</div>
+            <div class="assumption"><b>Week 4 automation</b>The pipeline scheduler sequences Kafka publishing, Snowflake loading, dbt build, and alert evaluation. Alert delivery is opt-in, deduplicated by cooldown, logged, and retried on a later run after a failed delivery.</div>
           </div>
         </details>
       </section>
@@ -322,7 +348,7 @@
         <div class="table-wrap"><table><thead><tr><th>Market</th><th>Route type</th><th>Distance</th><th>Travel time</th><th>Quality at arrival</th><th>Time to spoilage</th><th>Shelf-life buffer</th><th>Feasibility</th><th>Value</th></tr></thead><tbody id="market-option-table"></tbody></table></div>
       </section>
       <section class="panel">
-        <div class="panel-title"><h2>Week 1–3 Day 13 data flow</h2><span id="refreshed-at" class="caption"></span></div>
+        <div class="panel-title"><h2>Week 1–4 end-to-end data flow</h2><span id="refreshed-at" class="caption"></span></div>
         <div class="pipeline" aria-label="AtmoSync pipeline architecture">
           <div class="pipeline-step"><b>1 · IoT simulator</b><span>Generates sensor JSON</span></div>
           <div class="pipeline-step"><b>2 · Kafka</b><span>Streaming topic adapter</span></div>
@@ -340,6 +366,9 @@
           <div class="pipeline-step"><b>14 · Run manifest</b><span>Local configuration evidence</span></div>
           <div class="pipeline-step"><b>15 · Guardrail trace</b><span>Explain decision gates</span></div>
           <div class="pipeline-step"><b>16 · Evidence package</b><span>One-file review handoff</span></div>
+          <div class="pipeline-step"><b>17 · Final checklist</b><span>Evaluator-ready local demo</span></div>
+          <div class="pipeline-step"><b>18 · Scheduler</b><span>Runs the ELT sequence on an interval</span></div>
+          <div class="pipeline-step"><b>19 · Alert service</b><span>Thresholds, dedupe, logs, safe delivery</span></div>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Container</th><th>Route</th><th>Commodity</th><th>Destination</th><th>Temperature</th><th>Humidity</th><th>Last seen</th><th>Sensor status</th><th>Decision</th></tr></thead><tbody id="container-table"></tbody></table></div>
       </section>
@@ -348,7 +377,7 @@
         <p class="caption">The columns mirror the raw event fields that the Week 1 Snowflake loader persists before dbt transforms them.</p>
         <div class="table-wrap"><table><thead><tr><th>Event ID</th><th>Timestamp</th><th>Container</th><th>Route</th><th>Temperature</th><th>Humidity</th><th>Vibration</th><th>Status</th></tr></thead><tbody id="raw-table"></tbody></table></div>
       </section>
-      <p class="footer">AtmoSync · Week 3 Day 13 implementation · Local presentation mode</p>
+      <p class="footer">AtmoSync · Final Week 4 implementation · Local presentation mode</p>
     </main>
     <script>
       const colors = ["#56e0de", "#81a7ff", "#ffc969"];
@@ -501,6 +530,14 @@
         document.getElementById("manifest-fingerprint").textContent = manifest.run_fingerprint;
       }
 
+      function renderAlertPreview(alertPreview) {
+        const summary = alertPreview.summary;
+        document.getElementById("alert-preview-summary").innerHTML = `<b>${alertPreview.candidate_count} candidate alert${alertPreview.candidate_count === 1 ? "" : "s"}</b> under the selected reroute threshold. This is a ${escapeHtml(alertPreview.mode.replaceAll("_", " "))}; it writes no deduplication state and sends no Slack or email message.`;
+        document.getElementById("alert-preview-list").innerHTML = alertPreview.outcomes.length
+          ? alertPreview.outcomes.map((outcome) => `<div class="alert"><strong>${escapeHtml(outcome.severity.toUpperCase())} · ${escapeHtml(outcome.container_id)} · ${escapeHtml(outcome.recommendation)}</strong><p>${escapeHtml(outcome.message)}<br><span class="muted">Status: ${escapeHtml(outcome.status.replaceAll("_", " "))} · candidate key ${escapeHtml(outcome.dedupe_key)}</span></p></div>`).join("")
+          : `<div class="alert"><strong>No alert candidate</strong><p>No reroute or escalation currently meets the selected threshold.</p></div>`;
+      }
+
       function renderDecisionGuardrails(guardrails) {
         document.getElementById("guardrail-table").innerHTML = guardrails.trace_rows.map((row) => `
           <tr>
@@ -608,7 +645,7 @@
         document.getElementById("market-option-table").innerHTML = row.market_options.map((option) => `<tr><td><b>${escapeHtml(option.market)}</b>${option.market === row.recommended_market ? " · Selected" : ""}</td><td>${escapeHtml(option.option_type)}</td><td>${option.distance_km.toFixed(0)} km</td><td>${option.travel_hours.toFixed(1)}h</td><td>${option.quality_at_arrival_pct.toFixed(1)}%</td><td>${option.time_to_spoilage_hours.toFixed(1)}h</td><td>${option.shelf_life_buffer_hours >= 0 ? "+" : ""}${option.shelf_life_buffer_hours.toFixed(1)}h</td><td>${feasibilityPill(option.market_feasibility)}</td><td>₹${option.recoverable_value_inr_per_kg.toFixed(2)}/kg</td></tr>`).join("");
       }
 
-      function populateDashboard(data, comparison, dataQuality, playbook, manifest, guardrails) {
+      function populateDashboard(data, comparison, dataQuality, playbook, manifest, guardrails, alertPreview) {
         currentDashboardData = data;
         const scenario = data.scenario;
         const policy = data.policy;
@@ -628,6 +665,7 @@
         renderDecisionReadiness(dataQuality);
         renderActionPlaybook(playbook);
         renderRunManifest(manifest);
+        renderAlertPreview(alertPreview);
         renderDecisionGuardrails(guardrails);
         drawChart(data.readings_by_container);
         populateCommodityFilter(data);
@@ -644,27 +682,29 @@
         const error = document.getElementById("error");
         try {
           const query = dashboardQuery();
-          const [dashboardResponse, comparisonResponse, dataQualityResponse, playbookResponse, manifestResponse, guardrailResponse] = await Promise.all([
+          const [dashboardResponse, comparisonResponse, dataQualityResponse, playbookResponse, manifestResponse, guardrailResponse, alertPreviewResponse] = await Promise.all([
             fetch(`/api/dashboard?${query}`, {cache: "no-store"}),
             fetch(`/api/scenario-comparison?${query}`, {cache: "no-store"}),
             fetch(`/api/data-quality?${query}`, {cache: "no-store"}),
             fetch(`/api/action-playbook?${query}`, {cache: "no-store"}),
             fetch(`/api/run-manifest?${query}`, {cache: "no-store"}),
             fetch(`/api/decision-guardrails?${query}`, {cache: "no-store"}),
+            fetch(`/api/alert-preview?${query}`, {cache: "no-store"}),
           ]);
-          const failedResponse = [dashboardResponse, comparisonResponse, dataQualityResponse, playbookResponse, manifestResponse, guardrailResponse].find((response) => !response.ok);
+          const failedResponse = [dashboardResponse, comparisonResponse, dataQualityResponse, playbookResponse, manifestResponse, guardrailResponse, alertPreviewResponse].find((response) => !response.ok);
           if (failedResponse) {
             throw new Error(`Server returned ${failedResponse.status}`);
           }
-          const [dashboard, comparison, dataQuality, playbook, manifest, guardrails] = await Promise.all([
+          const [dashboard, comparison, dataQuality, playbook, manifest, guardrails, alertPreview] = await Promise.all([
             dashboardResponse.json(),
             comparisonResponse.json(),
             dataQualityResponse.json(),
             playbookResponse.json(),
             manifestResponse.json(),
             guardrailResponse.json(),
+            alertPreviewResponse.json(),
           ]);
-          populateDashboard(dashboard, comparison, dataQuality, playbook, manifest, guardrails);
+          populateDashboard(dashboard, comparison, dataQuality, playbook, manifest, guardrails, alertPreview);
           error.style.display = "none";
         } catch (failure) {
           error.textContent = `Dashboard data could not load: ${failure.message}`;

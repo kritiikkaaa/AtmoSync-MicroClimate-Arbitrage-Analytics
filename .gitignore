@@ -1,4 +1,6 @@
 .env
+.atmosync/
+dbt_atmosync/.user.yml
 .venv/
 __pycache__/
 *.py[cod]

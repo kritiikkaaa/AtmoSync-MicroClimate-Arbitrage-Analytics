@@ -13,6 +13,7 @@ import sys
 import time
 from collections.abc import Iterable
 
+from atmosync.runtime_env import load_local_environment
 from atmosync.simulation.sensor_simulator import TelemetrySimulator
 
 DEFAULT_TOPIC = "atmosync.telemetry.v1"
@@ -66,7 +67,8 @@ def publish(
     sent = 0
     try:
         for event in events:
-            producer.send(topic, key=str(event["container_id"]), value=event)
+            future = producer.send(topic, key=str(event["container_id"]), value=event)
+            future.get(timeout=30)
             sent += 1
         producer.flush(timeout=30)
         return sent
@@ -79,6 +81,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--count", type=int, default=10)
     parser.add_argument("--interval-seconds", type=float, default=1.0)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--event-id-prefix",
+        help="Optional run identifier prepended to simulated event IDs for a new ingestion cycle.",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Print newline-delimited JSON instead of Kafka publishing.")
     parser.add_argument("--create-topic", action="store_true", help="Create the telemetry topic before publishing.")
     parser.add_argument("--topic", default=os.getenv("KAFKA_TELEMETRY_TOPIC", DEFAULT_TOPIC))
@@ -87,6 +93,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    load_local_environment()
     args = build_parser().parse_args()
     if args.count < 0 or args.interval_seconds < 0:
         raise SystemExit("--count and --interval-seconds must be zero or greater")
@@ -97,6 +104,12 @@ def main() -> int:
 
     def paced_events():
         for event in simulator.events(args.count):
+            if args.event_id_prefix:
+                # The simulator is deliberately deterministic.  A live
+                # pipeline run needs a fresh source identifier so a legitimate
+                # new reading is not treated as a retry of an earlier run by
+                # Snowflake's idempotent raw MERGE.
+                event["event_id"] = f"{args.event_id_prefix}-{event['event_id']}"
             yield event
             if args.interval_seconds:
                 time.sleep(args.interval_seconds)

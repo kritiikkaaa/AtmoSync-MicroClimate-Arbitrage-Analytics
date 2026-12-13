@@ -1,8 +1,8 @@
 """Consume Kafka telemetry and persist immutable raw payloads in Snowflake.
 
 The loader commits Kafka offsets only after its current batch has been inserted.
-It is intentionally a simple Week 1 reference implementation; durable retry
-orchestration belongs to the Week 4 scope.
+It includes a no-credential dry-run validator so the ELT event contract can be
+checked locally before a broker or Snowflake account is configured.
 """
 
 from __future__ import annotations
@@ -14,11 +14,29 @@ import sys
 from dataclasses import dataclass
 from typing import Any
 
+from atmosync.runtime_env import load_local_environment
+from atmosync.simulation.sensor_simulator import TelemetrySimulator
+from atmosync.streaming.kafka_consumer import validate_event
+
 DEFAULT_TOPIC = "atmosync.telemetry.v1"
-RAW_INSERT = """
-INSERT INTO RAW_IOT_TELEMETRY
+RAW_MERGE = """
+MERGE INTO RAW_IOT_TELEMETRY AS target
+USING (
+    SELECT
+        %s AS EVENT_ID,
+        %s AS EVENT_TS,
+        %s AS CONTAINER_ID,
+        %s AS KAFKA_TOPIC,
+        %s AS KAFKA_PARTITION,
+        %s AS KAFKA_OFFSET,
+        PARSE_JSON(%s) AS PAYLOAD
+) AS source
+ON target.EVENT_ID = source.EVENT_ID
+WHEN NOT MATCHED THEN INSERT
     (EVENT_ID, EVENT_TS, CONTAINER_ID, KAFKA_TOPIC, KAFKA_PARTITION, KAFKA_OFFSET, PAYLOAD)
-SELECT %s, %s, %s, %s, %s, %s, PARSE_JSON(%s)
+VALUES
+    (source.EVENT_ID, source.EVENT_TS, source.CONTAINER_ID, source.KAFKA_TOPIC,
+     source.KAFKA_PARTITION, source.KAFKA_OFFSET, source.PAYLOAD)
 """
 
 
@@ -68,11 +86,7 @@ def _load_clients():
 
 def _row_from_message(message: Any) -> tuple[object, ...]:
     payload = message.value
-    if not isinstance(payload, dict):
-        raise ValueError("Kafka value must decode to a JSON object")
-    for field in ("event_id", "event_ts", "container_id"):
-        if not payload.get(field):
-            raise ValueError(f"Telemetry payload is missing {field}")
+    payload = validate_event(payload)
     return (
         payload["event_id"],
         payload["event_ts"],
@@ -82,6 +96,23 @@ def _row_from_message(message: Any) -> tuple[object, ...]:
         message.offset,
         json.dumps(payload, separators=(",", ":")),
     )
+
+
+def validate_loader_contract(event_count: int, seed: int = 42) -> dict[str, object]:
+    """Validate the exact JSON fields the loader will persist, without clients."""
+
+    if event_count <= 0:
+        raise ValueError("event_count must be positive")
+    validated = 0
+    for event in TelemetrySimulator(seed=seed).events(event_count):
+        validate_event(event)
+        validated += 1
+    return {
+        "mode": "dry_run",
+        "validated_events": validated,
+        "raw_target": "ATMOSYNC.RAW.RAW_IOT_TELEMETRY",
+        "status": "validated",
+    }
 
 
 def load(config: LoaderConfig, max_messages: int | None = None) -> int:
@@ -112,7 +143,7 @@ def load(config: LoaderConfig, max_messages: int | None = None) -> int:
                 batch = batch[: max_messages - loaded]
             if len(batch) >= config.batch_size or (max_messages is not None and loaded + len(batch) >= max_messages):
                 with connection.cursor() as cursor:
-                    cursor.executemany(RAW_INSERT, batch)
+                    cursor.executemany(RAW_MERGE, batch)
                 connection.commit()
                 consumer.commit()
                 loaded += len(batch)
@@ -124,7 +155,7 @@ def load(config: LoaderConfig, max_messages: int | None = None) -> int:
     finally:
         if batch:
             with connection.cursor() as cursor:
-                cursor.executemany(RAW_INSERT, batch)
+                cursor.executemany(RAW_MERGE, batch)
             connection.commit()
             consumer.commit()
             loaded += len(batch)
@@ -139,13 +170,24 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--group-id", default="atmosync-snowflake-loader-v1")
     parser.add_argument("--batch-size", type=int, default=100)
     parser.add_argument("--max-messages", type=int, help="Stop after this number of records.")
+    parser.add_argument("--dry-run", action="store_true", help="Validate source payloads without Kafka or Snowflake.")
+    parser.add_argument("--count", type=int, default=10, help="Dry-run event count.")
+    parser.add_argument("--seed", type=int, default=42, help="Dry-run simulator seed.")
     return parser
 
 
 def main() -> int:
+    load_local_environment()
     args = build_parser().parse_args()
     if args.batch_size <= 0 or (args.max_messages is not None and args.max_messages <= 0):
         raise SystemExit("--batch-size and --max-messages must be positive")
+    if args.dry_run:
+        try:
+            print(json.dumps(validate_loader_contract(args.count, args.seed), sort_keys=True))
+            return 0
+        except ValueError as exc:
+            print(f"Loader dry-run failed: {exc}", file=sys.stderr)
+            return 2
     config = LoaderConfig.from_environment(args)
     loaded = load(config, args.max_messages)
     print(f"Loader finished after {loaded} message(s)", file=sys.stderr)

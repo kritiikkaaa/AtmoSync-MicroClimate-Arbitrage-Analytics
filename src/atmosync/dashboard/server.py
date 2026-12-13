@@ -1,9 +1,9 @@
-"""Serve the self-contained AtmoSync Week 3 local dashboard on localhost.
+"""Serve the self-contained AtmoSync Week 4 local dashboard on localhost.
 
 This browser view uses the project's deterministic simulator so it is useful in
 a classroom/demo setting without Kafka, Snowflake, or Superset credentials. It
 does not replace the documented Superset integration; it is an honest local
-presentation layer for the implemented Week 1–3 Day 13 data contract.
+presentation layer for the implemented Week 1–4 data contract.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from atmosync.simulation.sensor_simulator import (
 WEB_DIRECTORY = Path(__file__).with_name("web")
 DEFAULT_EVENT_COUNT = 135
 SIMULATOR_SEED = 42
-LOCAL_MODEL_VERSION = "atmosync-local-prototype-v3"
+LOCAL_MODEL_VERSION = "atmosync-local-prototype-v5"
 MAX_SCENARIO_TEMPERATURE_OFFSET_C = 5.0
 DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG = 3.0
 MAX_REROUTE_MINIMUM_GAIN_INR_PER_KG = 10.0
@@ -215,7 +215,7 @@ def create_dashboard_snapshot(
         recommendation["priority_rank"] = rank
     return {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "mode": "Local review demo — simulated telemetry and Week 3 Day 13 evidence package",
+        "mode": "Local review demo — Week 4 automation and decision readiness",
         "scenario": {
             "temperature_offset_c": round(temperature_offset_c, 1),
             "label": (
@@ -734,6 +734,31 @@ def create_review_evidence_package(
     }
 
 
+def create_alert_preview(
+    temperature_offset_c: float = 0.0,
+    reroute_minimum_gain_inr_per_kg: float = DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG,
+    minimum_shelf_life_buffer_hours: float = DEFAULT_MINIMUM_SHELF_LIFE_BUFFER_HOURS,
+) -> dict[str, object]:
+    """Return the exact Week 4 alert candidates without contacting any channel."""
+
+    # Imported lazily to keep the dashboard independent from notification adapters.
+    from atmosync.alerts.alert_service import AlertPolicy, run_alert_cycle
+
+    snapshot = create_dashboard_snapshot(
+        temperature_offset_c=temperature_offset_c,
+        reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+        minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+    )
+    return run_alert_cycle(
+        snapshot,
+        AlertPolicy(
+            minimum_reroute_margin_inr_per_kg=reroute_minimum_gain_inr_per_kg
+        ),
+        dry_run=True,
+        log_file=None,
+    )
+
+
 def create_scenario_comparison_report_rows(
     temperature_offset_c: float = 0.0,
     reroute_minimum_gain_inr_per_kg: float = DEFAULT_REROUTE_MINIMUM_GAIN_INR_PER_KG,
@@ -849,6 +874,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             "/api/run-manifest",
             "/api/decision-guardrails",
             "/api/review-evidence.json",
+            "/api/alert-preview",
         }:
             try:
                 query = parse_qs(request.query)
@@ -1008,6 +1034,20 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
             return
+        if request_path == "/api/alert-preview":
+            alert_preview = create_alert_preview(
+                temperature_offset_c=temperature_offset_c,
+                reroute_minimum_gain_inr_per_kg=reroute_minimum_gain_inr_per_kg,
+                minimum_shelf_life_buffer_hours=minimum_shelf_life_buffer_hours,
+            )
+            payload = json.dumps(alert_preview, separators=(",", ":")).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         if request_path == "/":
             self.path = "/index.html"
         else:
@@ -1017,7 +1057,7 @@ class AtmoSyncDashboardHandler(SimpleHTTPRequestHandler):
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Run the AtmoSync Week 3 Day 13 local review dashboard."
+        description="Run the AtmoSync Week 4 local review dashboard."
     )
     parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=8000, help="Local port to use (default: 8000).")

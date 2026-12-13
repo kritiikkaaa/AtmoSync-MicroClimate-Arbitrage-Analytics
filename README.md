@@ -1,102 +1,137 @@
 # AtmoSync — Micro-Climate Arbitrage Analytics
 
-AtmoSync is a Week 1–2 implementation plus the Week 3, Day 1–13 analytics/UI foundation for a commodities trader. It tracks container-level temperature, humidity, and vibration so that perishable cargo can be monitored before a local climate change becomes a costly spoilage event.
+AtmoSync is a four-week data-analytics project for monitoring perishable commodity containers. It converts container temperature, humidity, and vibration events into explainable **Continue**, **Reroute**, or **Escalate** decisions. It preserves raw telemetry, uses dbt for analytical modeling, specifies a Superset executive dashboard, and adds Week 4 pipeline scheduling, Snowflake performance design, and safe alerting.
 
-It implements ingestion, raw storage design, cleaning/joining models, baseline dashboard specifications, explainable spoilage-arbitrage logic, a filterable at-risk-container decision queue, a market-feasibility explorer based on time-to-spoilage versus travel time, a downloadable analyst decision report, a bounded temperature stress test, a baseline-versus-scenario impact comparison, a local data-quality readiness guard, an exportable scenario-evidence report, a non-executing operational review playbook, bounded policy-sensitivity controls, a reproducibility manifest with a configuration fingerprint, an explainable decision-guardrail trace, and a one-file review-evidence package. The connected Snowflake/Superset validation work and Week 4 alerting/orchestration remain future scope.
+All demonstration telemetry, prices, routes, and quality rules are synthetic and deterministic. Values shown by the prototype are not live trade results, food-safety certification, or executed reroutes. The connected services have been exercised only with bounded synthetic workloads; see [connected validation evidence](docs/CONNECTED_VALIDATION_EVIDENCE.md).
 
-## What is included
+## What is implemented
 
-| Assignment requirement | Deliverable in this repository |
+| Official requirement | Implementation |
 | --- | --- |
-| Python IoT simulator | `src/atmosync/simulation/sensor_simulator.py` |
-| Kafka topic and streaming producer | `src/atmosync/streaming/kafka_producer.py`, `docker-compose.yml` |
-| Snowflake raw storage | `sql/snowflake/00_bootstrap.sql`, `snowflake_loader.py` |
-| dbt staging / price join | `dbt_atmosync/models/` and `data/mock/commodity_prices.csv` |
-| Week 3 Day 1–13 spoilage-arbitrage and decision UI | `src/atmosync/analytics/`, `dbt_atmosync/models/intermediate/int_spoilage_exposure.sql`, `dbt_atmosync/models/marts/fct_spoilage_arbitrage.sql`, and the local dashboard |
-| Superset foundations and baseline visuals | `superset/` and `docs/SUPERSET_SETUP.md` |
-| Mid-review evidence plan | `docs/MID_PROJECT_REVIEW.md` |
-| Week 1 and Week 2 submissions | `docs/WEEK_1_WRITE_UP.md`, `docs/WEEK_2_WRITE_UP.md` |
+| Week 1 ingestion | Python simulator, Kafka producer/consumer contract, immutable Snowflake raw-loader design |
+| Week 2 ELT and BI foundation | dbt staging/enrichment models, mock reference seeds, Superset datasets and baseline charts |
+| Week 3 arbitrage analytics | spoilage exposure, market-feasibility guard, financial decision model, local interactive dashboard |
+| Week 4 automation | interval scheduler, ordered Kafka → Snowflake → dbt → alert orchestration, JSON run logs, failure stop/skip behavior |
+| Week 4 Snowflake performance | clustering DDL, materialized-view DDL where the account supports it, an incrementally refreshed clustered health mart, query-tag verification SQL |
+| Week 4 alerts | policy thresholds, cooldown deduplication, Slack/webhook and SMTP adapters, JSONL logs, failure isolation, dry run |
+| Week 4 BI refinement | full Superset dashboard specification for routes, fluctuations, live health, risk, arbitrage, and reroute destinations; refined local dashboard alert preview |
+| Final deliverables | report, presentation source/generator, evaluation record, demo guide, weekly write-ups, compliance matrix |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   S[Python IoT simulator] --> P[Kafka producer]
-  P --> K[(Kafka topic<br/>atmosync.telemetry.v1)]
-  K --> L[Snowflake loader]
-  L --> R[(Snowflake RAW<br/>VARIANT payloads)]
-  R --> D[dbt staging + price join]
-  C[(Mock commodity prices)] --> D
-  D --> E[Spoilage exposure model]
-  O[(Market options)] --> M[Market-value comparison]
-  E --> M
-  M --> A[(ANALYTICS views)]
-  R --> U[Superset raw-data table]
-  A --> U
+  P --> K[(Kafka telemetry topic)]
+  K --> C[Kafka validator / Snowflake loader]
+  C --> R[(Snowflake RAW telemetry)]
+  R --> D[dbt staging, enrichment, health mart]
+  M[(Mock prices, rules, routes)] --> D
+  D --> A[Arbitrage and health datasets]
+  A --> U[Apache Superset executive dashboard]
+  A --> L[Alert evaluation]
+  O[Interval scheduler] --> P
+  O --> C
+  O --> D
+  O --> L
+  L --> N[Opt-in Slack / email]
 ```
 
-## Quick start — code-only verification
+## Fast local verification
 
-The simulator and unit tests use only the Python standard library.
+These commands are safe: no cloud account, Kafka broker, Slack message, or email is required.
 
 ```bash
+cd /Users/HP/Downloads/AtmoSync-MicroClimate-Arbitrage-Analytics
 make test
-make simulate
-make dry-run
+make kafka-contract
+make elt-contract
+make alert-dry-run
+make pipeline-plan
+make schedule-plan
 ```
 
-## Open the local review dashboard
+## Connected validation recorded
 
-For a browser-ready Week 3 Day 13 demo that needs no Docker or Snowflake account:
+The configured local/trial environment was validated on 12 December 2026:
+
+- Kafka and Superset were healthy under Docker Compose.
+- Snowflake preflight passed for ingestor, transformer, and analyst roles; RAW contained 324 telemetry rows.
+- An isolated 300-event Kafka burst reconciled to 300 Snowflake rows, with validator and loader consumer lag at zero.
+- Connected dbt completed with `PASS=36 WARN=0 ERROR=0`.
+- Snowflake clustering/materialized-view validation, one scheduled ELT cycle, eight Superset charts, and a controlled SMTP alert with duplicate suppression all passed.
+
+The exact results, including boundaries that must not be overstated in a review, are in [docs/CONNECTED_VALIDATION_EVIDENCE.md](docs/CONNECTED_VALIDATION_EVIDENCE.md).
+
+## Local dashboard
 
 ```bash
 make dashboard
 ```
 
-Open [http://localhost:8000](http://localhost:8000). The dashboard visualizes simulator data, Container A’s controlled drift, spoilage exposure, a ranked decision queue, filterable at-risk actions, quality-adjusted market values, time-to-spoilage versus travel feasibility, an exportable decision report, and a bounded +0°C to +5°C temperature stress test. Day 6 compares every selected scenario with its separate baseline, while Day 7 verifies that each local container has complete required sensor inputs, full reading coverage, and the expected per-container cadence before the demo decision is marked ready. Day 8 exports the selected scenario, deltas, impact classification, and readiness evidence in one CSV. Day 9 adds a non-executing review checklist for every Continue, Reroute, or Escalate outcome. Day 10 lets the reviewer test bounded reroute-value and shelf-life-buffer assumptions. Day 11 records the local simulator configuration, selected scenario, and selected policy as a stable configuration fingerprint that is included in both CSV exports. Day 12 exposes the freshness and value checks behind each prototype outcome so the reviewer can see why it reroutes, retains the primary market, or requires manual escalation. Day 13 packages the selected dashboard snapshot, manifest, decision rows, readiness evidence, guardrails, playbook, and baseline comparison in a single JSON download. It clearly labels itself as a **local simulated demo**; the separate Superset instructions remain the connected-environment deliverable.
+Open [http://localhost:8000](http://localhost:8000). The local dashboard remains an additional evaluator-friendly environment. It has a clearly marked alert preview that is always dry-run and never sends an external message.
 
-## Run the local development services
+## Connected deployment
 
-1. Copy `.env.example` to `.env` and replace all Snowflake placeholders. Do not commit `.env`.
-2. Start Kafka, Postgres, Redis, and Superset:
+1. Start Docker Desktop, wait until it reports that the engine is running, then verify the Compose file:
 
    ```bash
-   docker compose up -d
+   make docker-config
+   docker compose up -d --build
+   docker compose ps
    ```
 
-3. Create the Snowflake role, warehouse, tables, and raw schema by running `sql/snowflake/00_bootstrap.sql` as an account administrator. Run `sql/snowflake/01_grants.sql` after confirming the analyst users.
-4. Install runtime packages, then create the Kafka topic and begin publishing:
+2. Install the Python packages if `.venv` does not already exist:
 
    ```bash
    python3 -m venv .venv
    . .venv/bin/activate
-   pip install -r requirements.txt
-   export PYTHONPATH=src
-   python3 -m atmosync.streaming.kafka_producer --create-topic --count 0
-   python3 -m atmosync.streaming.kafka_producer --count 500 --interval-seconds 0.05
+   python3 -m pip install -r requirements.txt
    ```
 
-5. In a second terminal, load Kafka payloads into Snowflake:
+3. In Snowflake, run [00_bootstrap.sql](sql/snowflake/00_bootstrap.sql), then [02_week4_performance.sql](sql/snowflake/02_week4_performance.sql), and finally [01_grants.sql](sql/snowflake/01_grants.sql) with the roles described in those files.
+
+4. Create a local `.env` from the non-secret template and set Snowflake account credentials only on your computer. Do not paste or commit secrets:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+5. In a terminal with the virtual environment active, use the running Kafka broker and load the bounded batch into Snowflake:
 
    ```bash
    export PYTHONPATH=src
-   python3 -m atmosync.streaming.snowflake_loader --max-messages 500
+   export KAFKA_BOOTSTRAP_SERVERS=localhost:29092
+   python3 -m atmosync.streaming.kafka_producer --create-topic --count 100 --interval-seconds 0
+   python3 -m atmosync.streaming.kafka_consumer --max-messages 10
+   python3 -m atmosync.streaming.snowflake_loader --max-messages 100 --batch-size 100
    ```
 
-6. Create and compile the dbt models:
+6. Build the dbt seeds/models/tests against the configured Snowflake account:
 
    ```bash
-   cd dbt_atmosync
-   cp profiles.yml.example profiles.yml
-   # edit profiles.yml or use the required SNOWFLAKE_* environment variables
-   dbt seed
-   dbt build
+   .venv/bin/python scripts/with_local_env.py --cwd dbt_atmosync -- ../.venv/bin/dbt deps --profiles-dir .
+   .venv/bin/python scripts/with_local_env.py --cwd dbt_atmosync -- ../.venv/bin/dbt build --profiles-dir .
    ```
 
-7. Open Superset at `http://localhost:8088`, connect using the Snowflake SQLAlchemy URI in [docs/SUPERSET_SETUP.md](docs/SUPERSET_SETUP.md), then create the documented baseline charts.
+7. Configure the Snowflake connection and create the eight documented datasets/charts in Superset at `http://localhost:8088`, following [docs/SUPERSET_SETUP.md](docs/SUPERSET_SETUP.md). The source-of-truth configuration is [superset/dataset_and_chart_specs.yml](superset/dataset_and_chart_specs.yml).
 
-## Repository map
+8. For recurring connected ELT, either keep the scheduler in a terminal or start the optional Compose profile. Enable Slack/email only after filling the appropriate local `.env` variables:
 
-The source code is in `src/atmosync/`; Snowflake scripts in `sql/snowflake/`; dbt models in `dbt_atmosync/`; Superset specifications in `superset/`; mock data in `data/mock/`; and review/write-up material in `docs/`.
+   ```bash
+   PYTHONPATH=src python3 -m atmosync.orchestration.scheduler --interval-seconds 900 --enable-notifications
+   docker compose --profile automation up -d --build
+   ```
 
-See [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) for the business rationale and scope, and [docs/MID_PROJECT_REVIEW.md](docs/MID_PROJECT_REVIEW.md) for exactly what must be shown during review.
+## Evidence and submission documents
+
+- [Project overview](docs/PROJECT_OVERVIEW.md)
+- [Week 1 write-up](docs/WEEK_1_WRITE_UP.md), [Week 2 write-up](docs/WEEK_2_WRITE_UP.md), [Week 3 write-up](docs/WEEK_3_WRITE_UP.md), [Week 4 write-up](docs/WEEK_4_WRITE_UP.md)
+- [Final project report](docs/FINAL_PROJECT_REPORT.md)
+- [Evaluation results](docs/EVALUATION_RESULTS.md)
+- [Superset deployment guide](docs/SUPERSET_SETUP.md)
+- [Final demonstration guide](docs/FINAL_DEMO_GUIDE.md)
+- [Requirement compliance matrix](docs/REQUIREMENTS_COMPLIANCE_MATRIX.md)
+- [Submission checklist](docs/SUBMISSION_CHECKLIST.md)
+
+No changes in this repository have been committed or pushed by the project automation.

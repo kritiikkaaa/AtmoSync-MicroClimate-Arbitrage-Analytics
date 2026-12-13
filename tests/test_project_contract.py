@@ -11,6 +11,7 @@ from atmosync.dashboard.server import (
     SCENARIO_COMPARISON_REPORT_FIELDS,
     create_dashboard_snapshot,
     create_action_playbook,
+    create_alert_preview,
     create_data_quality_summary,
     create_decision_report_csv,
     create_decision_report_rows,
@@ -50,6 +51,51 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn("ref('market_options')", arbitrage)
         self.assertIn("'REROUTE'", arbitrage)
         self.assertIn("market_feasibility", arbitrage)
+
+    def test_final_submission_documents_and_dashboard_checklist_are_present(self) -> None:
+        expected_documents = (
+            "PROJECT_OVERVIEW.md",
+            "WEEK_1_WRITE_UP.md",
+            "WEEK_2_WRITE_UP.md",
+            "WEEK_3_WRITE_UP.md",
+            "WEEK_4_WRITE_UP.md",
+            "MID_PROJECT_REVIEW.md",
+            "FINAL_DEMO_GUIDE.md",
+            "SUPERSET_SETUP.md",
+            "FINAL_PROJECT_REPORT.md",
+            "EVALUATION_RESULTS.md",
+            "CONNECTED_VALIDATION_EVIDENCE.md",
+            "REQUIREMENTS_COMPLIANCE_MATRIX.md",
+            "SUBMISSION_CHECKLIST.md",
+        )
+        dashboard = (ROOT / "src/atmosync/dashboard/web/index.html").read_text()
+
+        self.assertTrue(all((ROOT / "docs" / name).is_file() for name in expected_documents))
+        self.assertIn("Final evaluator checklist", dashboard)
+        self.assertIn("Download review evidence (JSON)", dashboard)
+        self.assertIn("Week 4 alert preview", dashboard)
+        self.assertTrue((ROOT / "scripts/generate_presentation.py").is_file())
+        self.assertTrue((ROOT / "scripts/copy_superset_connection_uri.py").is_file())
+        self.assertTrue((ROOT / "scripts/provision_superset_datasets.py").is_file())
+        self.assertTrue((ROOT / "scripts/provision_superset_dashboard.py").is_file())
+        self.assertTrue((ROOT / "scripts/validate_superset_charts.py").is_file())
+        self.assertTrue((ROOT / "deliverables/AtmoSync_Final_Presentation.pptx").is_file())
+
+    def test_week_four_assets_cover_performance_orchestration_and_superset(self) -> None:
+        performance_sql = (ROOT / "sql/snowflake/02_week4_performance.sql").read_text()
+        performance_runner = (ROOT / "scripts/run_week4_performance.py").read_text()
+        health_mart = (ROOT / "dbt_atmosync/models/marts/fct_container_hourly_health.sql").read_text()
+        schema_macro = (ROOT / "dbt_atmosync/macros/generate_schema_name.sql").read_text()
+        superset_spec = (ROOT / "superset/dataset_and_chart_specs.yml").read_text()
+        compose = (ROOT / "docker-compose.yml").read_text()
+
+        self.assertIn("CLUSTER BY", performance_sql)
+        self.assertIn("CREATE MATERIALIZED VIEW", performance_sql)
+        self.assertIn("MATERIALIZED_VIEW_DDL", performance_runner)
+        self.assertIn("materialized='incremental'", health_mart)
+        self.assertIn("{{ custom_schema_name | trim }}", schema_macro)
+        self.assertIn("Recommended rerouting destinations", superset_spec)
+        self.assertIn("profiles: [\"automation\"]", compose)
 
     def test_dry_run_publishes_json_without_kafka_dependency(self) -> None:
         output = io.StringIO()
@@ -252,6 +298,11 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(container_a["recommendation"], "ESCALATE")
         self.assertEqual(container_a["review_state"], "MANUAL_REVIEW_REQUIRED")
         self.assertIn("Do not select a market automatically.", container_a["suggested_steps"])
+
+    def test_week_four_alert_preview_is_dry_run_only(self) -> None:
+        preview = create_alert_preview()
+        self.assertEqual(preview["mode"], "dry_run")
+        self.assertGreaterEqual(preview["candidate_count"], 1)
 
 
 if __name__ == "__main__":
